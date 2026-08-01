@@ -11,6 +11,254 @@
         die();
     }
 
+    function validateInput($inputValue, $filterType) { // Walidacja - dla innych typów niż String (!)
+        return filter_var($inputValue, $filterType);
+        // returns filtered value of FALSE (!)
+    }
+
+    function sanitizeInput($inputValue, $flags, $encoding) { // Sanityzacja - dla Stringów (!)
+        return htmlspecialchars($inputValue, $flags, $encoding);
+    }
+
+//     function sanitizeAndValidateInput($inputType, $inputName, $filterType) {
+//
+//         return filter_input($inputType, $inputName, $filterType);
+//     }
+
+    function validateMainInputSearch() {
+
+        $searchValue = sanitizeInput($_POST["input-search"], ENT_QUOTES, "UTF-8");
+
+        //echo $searchValue; exit();
+
+        $_SESSION["input-search"] = $searchValue;
+        $_SESSION["category"] = "Wszystkie";
+
+        if (empty($searchValue) || ($_SESSION["input-search"] !== $_POST["input-search"])) { // ERROR
+            $_SESSION["application-error"] = true;
+            unset($_POST, $searchValue, $_SESSION["input-search"], $_SESSION["category"], $_SESSION["subcategory"]);
+
+        } else { // OK
+            unset($_SESSION["subcategory"]);
+        }
+    }
+
+    function validateSearchNavTitle() {
+        /*  Sanityzuje i waliduje pole 'input-search-nav' wysyłane metodą POST.
+            - Jeśli dane są poprawne, zapisuje je do $_SESSION["input-search-nav"]
+            - Jeśli są puste lub zmienione przez filtrację, ustawia $_SESSION["application-error"]
+            i usuwa dane z $_SESSION oraz $_POST
+            Przeznaczenie: lewy pasek wyszukiwania tytułu książki */
+
+        $title = sanitizeInput($_POST["input-search-nav"], ENT_QUOTES, "UTF-8");
+        $_SESSION["input-search-nav"] = $title;
+        if (empty($title) || ($_SESSION["input-search-nav"] !== $_POST["input-search-nav"])) {
+            $_SESSION["application-error"] = true;
+            unset($_POST, $title, $_SESSION["input-search-nav"]);
+        }
+    }
+
+    function validateCategory() {
+
+        if ($_POST["category"] != "Wszystkie") { // "Informatyka", "Dla dzieci", ...
+
+            $category = sanitizeInput($_POST["category"], ENT_QUOTES, "UTF-8");
+            $_SESSION["category"] = $category;
+
+            $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = '%s'", "verifyCategoryExists", $_SESSION["category"]); // --> returns true - if category exists;
+
+            //echo $categoryExists; exit();
+
+            if (empty($category) || ($_SESSION["category"] !== $_POST["category"]) || empty($categoryExists)) { // ERROR
+
+                $_SESSION["application-error"] = true;
+                unset($_POST, $category, $_SESSION["category"], $_SESSION["subcategory"], $categoryExists, $subcategoryExists);
+
+            } else { // validation OK (passed tests) --> $_SESSION["category"] jest ustawione i zawiera wartość (!)
+
+                if (isset($_POST["subcategory"])) {
+
+                    $subcategory = sanitizeInput($_POST["subcategory"], ENT_QUOTES, "UTF-8");
+                    $_SESSION["subcategory"] = $subcategory;
+
+                    $subcategoryExists = query("SELECT nazwa FROM subcategories WHERE nazwa = '%s'", "verifySubcategoryExists", $_SESSION["subcategory"]); // --> returns true - if subcaterogy exists;
+
+                    if (empty($subcategory) || ($_SESSION["subcategory"] !== $_POST["subcategory"]) || empty($subcategoryExists)) { // ERROR
+
+                        $_SESSION["application-error"] = true;
+                        unset($_POST, $category, $subcategory, $_SESSION["category"], $_SESSION["subcategory"], $categoryExists, $subcategoryExists);
+                    }
+
+                } else {
+                    unset($_SESSION["subcategory"]);
+                }
+            }
+
+        } else {
+            $_SESSION["category"] = "Wszystkie";
+            unset($_SESSION["subcategory"], $categoryExists, $subcategoryExists);
+        }
+    }
+
+    function validateAdvancedSearch() {
+
+        $valid = true; // validation flag
+
+        $category = sanitizeInput($_POST["adv-search-category"], ENT_QUOTES, "UTF-8");
+
+        $_SESSION["adv-search-category"] = $category;
+        $_SESSION["category"] = $category;
+
+        unset($_SESSION["subcategory"]);
+
+        if (empty($category) || ($_SESSION["adv-search-category"] !== $_POST["adv-search-category"]) || strlen($category)>100) { // ERROR
+
+            $valid = false;
+
+        } else { // validation OK
+
+            if ($_SESSION["adv-search-category"] != "Wszystkie") {
+
+                $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = '%s'", "verifyCategoryExists", $_SESSION["adv-search-category"]);
+
+                if (empty($categoryExists)) {
+                    unset($categoryExists);
+                    $valid = false;
+                }
+            }
+        }
+
+        $_SESSION["adv-search-query"] = "SELECT
+                                ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.rating,
+                                kt.nazwa, sb.id_kategorii,
+                                au.imie, au.nazwisko,
+                                SUM(warehouse_books.ilosc_dostepnych_egzemplarzy) AS ilosc_egzemplarzy
+                            FROM
+                                books AS ks
+                            JOIN
+                                author AS au ON ks.id_autora = au.id_autora
+                            JOIN
+                                subcategories AS sb ON ks.id_subkategorii = sb.id_subkategorii
+                            JOIN
+                                categories AS kt ON sb.id_kategorii = kt.id_kategorii
+                            LEFT JOIN
+                                warehouse_books ON warehouse_books.id_ksiazki = ks.id_ksiazki
+                            ";
+
+        if (!empty($_POST["adv-search-title"])) {
+
+            $title = sanitizeInput($_POST["adv-search-title"], ENT_QUOTES, "UTF-8");
+
+            $_SESSION["adv-search-title"] = $title;
+
+            if (empty($title) || ($_SESSION["adv-search-title"] !== $_POST["adv-search-title"]) || strlen($title)>255 ) {
+                $valid = false;
+            }
+        }
+
+        if (!empty($_POST["adv-search-author"])) {
+
+            $maxAuthorId = query("SELECT MAX(id_autora) AS id_autora FROM author", "getAuthorId", "");
+
+            $author = validateInput($_POST["adv-search-author"], FILTER_VALIDATE_INT);
+
+            $_SESSION["adv-search-author"] = filter_var($author, FILTER_VALIDATE_INT, [
+                    'options' => [
+                        'min_range' => 1,
+                        'max_range' => $maxAuthorId
+                    ]
+                ]
+            );
+
+            $authorExists = query("SELECT id_autora FROM author WHERE id_autora = '%s'", "verifyAuthorExists", $_SESSION["adv-search-author"]); // --> returns true - if author exists;
+
+            if (empty($author) || empty($_SESSION["adv-search-author"]) || ($_SESSION["adv-search-author"] != $_POST["adv-search-author"]) || empty($authorExists)) {
+                $valid = false;
+            }
+
+            unset($author, $_SESSION["max-author-id"], $authorExists);
+        }
+
+        if (!empty($_POST["year-min"])) {
+
+            $year_min = validateInput($_POST["year-min"], FILTER_VALIDATE_INT);
+
+            $_SESSION["year-min"] = filter_var($year_min, FILTER_VALIDATE_INT, [
+                    'options' => [
+                        'min_range' => 1900,
+                        'max_range' => 2023
+                    ]
+                ]
+            );
+
+            if ($year_min === false || $_SESSION["year-min"] === false) {
+                $valid = false;
+            }
+        }
+
+        if (!empty($_POST['year-max'])) {
+
+            $year_max = validateInput($_POST["year-max"], FILTER_VALIDATE_INT);
+
+            $_SESSION["year-max"] = filter_var($year_max, FILTER_VALIDATE_INT, [
+                    'options' => [
+                        'min_range' => 1900,
+                        'max_range' => 2023
+                    ]
+                ]
+            );
+
+            if ($year_max === false || $_SESSION["year-max"] === false) {
+                $valid = false;
+            }
+
+            if ($_SESSION["year-min"] > $_SESSION["year-max"]) {
+                $valid = false;
+            }
+        }
+
+        if ($valid === false) {
+
+            $_SESSION["application-error"] = true;
+            unset($_POST, $category, $_SESSION["adv-search-category"], $_SESSION["category"], $_SESSION["category-exists"], $title, $_SESSION["adv-search-title"], $author, $_SESSION["adv-search-author"], $_SESSION["max-author-id"], $_SESSION["author-exists"], $_SESSION["adv-search-query"], $year_min, $year_max, $_SESSION["year-min"], $_SESSION["year-max"]);
+
+        } else {
+
+            $where = [];
+            $values = [];
+
+            if (!empty($_SESSION["adv-search-title"])) {
+                $where[] = "ks.tytul LIKE '%%%s%%'";
+                $values[] = $_SESSION["adv-search-title"];
+            }
+
+            if ($_SESSION["adv-search-category"] != "Wszystkie") {
+                $where[] = "kt.nazwa = '%s'";
+                $values[] = $_SESSION["adv-search-category"];
+            }
+
+            if (!empty($_SESSION["adv-search-author"])) {
+                $where[] = "ks.id_autora = '%s'";
+                $values[] = $_SESSION["adv-search-author"];
+            }
+
+            if (!empty($_SESSION["year-min"])) {
+                $where[] = "ks.rok_wydania >= '%s'";
+                $values[] = $_SESSION["year-min"];
+            }
+
+            if (!empty($_SESSION["year-max"])) {
+                $where[] = "ks.rok_wydania <= '%s'";
+                $values[] = $_SESSION["year-max"];
+            }
+
+            if (!empty($where)) {
+                $_SESSION["adv-search-query"] .= " WHERE " . implode(" AND ", $where) . " GROUP BY ks.id_ksiazki ";
+                $_SESSION["adv-search-values"] = $values;
+            }
+        }
+    }
+
 // Import PHPMailer classes into the global namespace
 // These must be at the top of your script, not inside a function
 
