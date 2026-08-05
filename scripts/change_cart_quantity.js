@@ -11,7 +11,51 @@ $("form.change_quantity_form").on("submit", function(e) {
     let bookId = data[0][0].dataset.bookId;
     let bookAmount = data[0][1].value;
 
-    $.ajax({
+    const formData = new FormData();
+
+    formData.append("book-id", bookId);
+    formData.append("book-amount", bookAmount);
+
+    fetch("change_cart_quantity.php", {
+        method: "POST",
+        body: formData
+    })
+    .then(response => {
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        return response.json();
+
+    })
+    .then(data => {
+
+        if (data.success) {
+
+            console.log("Operacja zakończona sukcesem.");
+
+            let orderSum = data.suma_zamowienia;
+            let bookAmount = data.koszyk_ilosc_ksiazek;
+
+            let header = document.getElementById("order-sum");
+            header.lastChild.textContent = orderSum + " PLN";
+
+            let cartButtons = document.querySelectorAll('#btn-parent a:nth-child(3) .btn.from-center, .btn-cart-main');
+
+            cartButtons.forEach(button => {
+                button.innerHTML = "Koszyk ("+bookAmount+")"
+            });
+
+        } else {
+            console.error(data.message);
+        }
+    })
+    .catch(error => {
+        console.error("Błąd:", error);
+    });
+
+    /*$.ajax({
         type: "POST",
         url: "change_cart_quantity.php",
         data: {
@@ -42,5 +86,5 @@ $("form.change_quantity_form").on("submit", function(e) {
         error: function(formData) {
 
         }
-    });
+    });*/
 })

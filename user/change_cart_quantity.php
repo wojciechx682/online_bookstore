@@ -1,55 +1,86 @@
 <?php
+
     require_once "../authenticate-user.php";
 
-	if( isset($_POST["book-id"]) && !empty($_POST["book-id"]) &&
-        isset($_POST["book-amount"]) && !empty($_POST["book-amount"]) ) {
+    header('Content-Type: application/json');
 
-        $bookId = filter_input(INPUT_POST, "book-id", FILTER_SANITIZE_NUMBER_INT);
-        $bookAmount = filter_input(INPUT_POST, "book-amount", FILTER_SANITIZE_NUMBER_INT);
+    if (!isset($_POST['book-id'], $_POST['book-amount'])) {
 
-		if(($bookAmount < 0) || (!is_numeric($bookAmount)) || ($bookAmount == false)) {
-            $bookAmount = 1; // ?
-		}
+        http_response_code(400);
 
-        $book = [$bookAmount, $_SESSION["id"], $bookId];
+        echo json_encode([
+            'success' => false,
+            'message' => 'Brak wymaganych danych.'
+        ]);
 
-		query("UPDATE shopping_cart 
-                     SET ilosc='%s' 
-                     WHERE id_klienta='%s' AND 
-                           id_ksiazki='%s'", "", $book);
+        exit();
+    }
 
-        query("SELECT SUM(ilosc) AS suma 
-                             FROM shopping_cart 
-                             WHERE id_klienta='%s'", "countCartQuantity", $_SESSION["id"]);
-        //  $_SESSION["koszyk_ilosc_ksiazek"] <-- aktualna ilość książek klienta w koszykuksiazki
+    $bookId = filter_input(INPUT_POST, 'book-id', FILTER_VALIDATE_INT);
+    $bookAmount = filter_input(INPUT_POST, 'book-amount', FILTER_VALIDATE_INT);
 
-        query("SELECT ROUND(SUM(ko.ilosc * ks.cena),2) AS suma
-               FROM customers AS kl, shopping_cart AS ko, books AS ks
-               WHERE kl.id_klienta = '%s' AND kl.id_klienta = ko.id_klienta AND ko.id_ksiazki = ks.id_ksiazki
-               GROUP BY kl.id_klienta", "countCartSum", $_SESSION["id"]); // <-- $_SESSION["suma_zamowienia"]
+    if ($bookId === false || $bookAmount === false) {
 
-        // ------------------------------------------------------------------------------
-        $cartData = [
-                "koszyk_ilosc_ksiazek" => $_SESSION["koszyk_ilosc_ksiazek"],
-                "suma_zamowienia" => $_SESSION["suma_zamowienia"]
-        ];
+        http_response_code(400);
 
-        header('Content-Type: application/json'); // return DATA as JSON ;
-        echo json_encode($cartData); exit();
+        echo json_encode([
+            'success' => false,
+            'message' => 'Nieprawidłowe dane.'
+        ]);
 
+        exit();
+    }
 
+    if ($bookAmount < 1) {
+        $bookAmount = 1;
+    }
 
+    try {
 
+        query(
+            "UPDATE shopping_cart
+             SET ilosc = '%s'
+             WHERE id_klienta = '%s'
+               AND id_ksiazki = '%s'",
+            "",
+            [$bookAmount, $_SESSION['id'], $bookId]
+        );
 
+        query(
+            "SELECT SUM(ilosc) AS suma
+             FROM shopping_cart
+             WHERE id_klienta = '%s'",
+            "countCartQuantity",
+            $_SESSION['id']
+        );
 
-        unset($_POST['id_ksiazki']);
-		unset($_POST['koszyk_ilosc']);
-		unset($book);
-	}
+        query(
+            "SELECT ROUND(SUM(ko.ilosc * ks.cena), 2) AS suma
+             FROM customers kl
+             JOIN shopping_cart ko ON kl.id_klienta = ko.id_klienta
+             JOIN books ks ON ko.id_ksiazki = ks.id_ksiazki
+             WHERE kl.id_klienta = '%s'
+             GROUP BY kl.id_klienta",
+            "countCartSum",
+            $_SESSION['id']
+        );
+
+        echo json_encode([
+            'success' => true,
+            'koszyk_ilosc_ksiazek' => $_SESSION['koszyk_ilosc_ksiazek'],
+            'suma_zamowienia' => $_SESSION['suma_zamowienia']
+        ]);
+
+    } catch (Exception $e) {
+
+        http_response_code(500);
+
+        echo json_encode([
+            'success' => false,
+            'message' => 'Wystąpił błąd serwera.'
+            // Podczas developmentu możesz zwrócić:
+            // 'message' => $e->getMessage()
+        ]);
+    }
 
     exit();
-
-// przejście tutaj następuje po wysłaniu formularza (np. przyciskiem ENTER), w którym jest <input> z ilością książek w koszyku.
-// dane pochodzące z koszyk.php;
-// && not empty; !empty
-?>
