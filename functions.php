@@ -65,7 +65,7 @@
             $category = sanitizeInput($_POST["category"], ENT_QUOTES, "UTF-8");
             $_SESSION["category"] = $category;
 
-            $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = '%s'", "verifyCategoryExists", $_SESSION["category"]); // --> returns true - if category exists;
+            $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = ?", "verifyCategoryExists", $_SESSION["category"]); // --> returns true - if category exists;
 
             //echo $categoryExists; exit();
 
@@ -81,7 +81,7 @@
                     $subcategory = sanitizeInput($_POST["subcategory"], ENT_QUOTES, "UTF-8");
                     $_SESSION["subcategory"] = $subcategory;
 
-                    $subcategoryExists = query("SELECT nazwa FROM subcategories WHERE nazwa = '%s'", "verifySubcategoryExists", $_SESSION["subcategory"]); // --> returns true - if subcaterogy exists;
+                    $subcategoryExists = query("SELECT nazwa FROM subcategories WHERE nazwa = ?", "verifySubcategoryExists", $_SESSION["subcategory"]); // --> returns true - if subcaterogy exists;
 
                     if (empty($subcategory) || ($_SESSION["subcategory"] !== $_POST["subcategory"]) || empty($subcategoryExists)) { // ERROR
 
@@ -119,7 +119,7 @@
 
             if ($_SESSION["adv-search-category"] != "Wszystkie") {
 
-                $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = '%s'", "verifyCategoryExists", $_SESSION["adv-search-category"]);
+                $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = ?", "verifyCategoryExists", $_SESSION["adv-search-category"]);
 
                 if (empty($categoryExists)) {
                     unset($categoryExists);
@@ -158,7 +158,7 @@
 
         if (!empty($_POST["adv-search-author"])) {
 
-            $maxAuthorId = query("SELECT MAX(id_autora) AS id_autora FROM author", "getAuthorId", "");
+            $maxAuthorId = query("SELECT MAX(id_autora) AS id_autora FROM author", "getAuthorId", []);
 
             $author = validateInput($_POST["adv-search-author"], FILTER_VALIDATE_INT);
 
@@ -170,7 +170,7 @@
                 ]
             );
 
-            $authorExists = query("SELECT id_autora FROM author WHERE id_autora = '%s'", "verifyAuthorExists", $_SESSION["adv-search-author"]); // --> returns true - if author exists;
+            $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyAuthorExists", $_SESSION["adv-search-author"]); // --> returns true - if author exists;
 
             if (empty($author) || empty($_SESSION["adv-search-author"]) || ($_SESSION["adv-search-author"] != $_POST["adv-search-author"]) || empty($authorExists)) {
                 $valid = false;
@@ -228,27 +228,27 @@
             $values = [];
 
             if (!empty($_SESSION["adv-search-title"])) {
-                $where[] = "ks.tytul LIKE '%%%s%%'";
+                $where[] = "ks.tytul LIKE CONCAT('%', ?, '%')";
                 $values[] = $_SESSION["adv-search-title"];
             }
 
             if ($_SESSION["adv-search-category"] != "Wszystkie") {
-                $where[] = "kt.nazwa = '%s'";
+                $where[] = "kt.nazwa = ?";
                 $values[] = $_SESSION["adv-search-category"];
             }
 
             if (!empty($_SESSION["adv-search-author"])) {
-                $where[] = "ks.id_autora = '%s'";
+                $where[] = "ks.id_autora = ?";
                 $values[] = $_SESSION["adv-search-author"];
             }
 
             if (!empty($_SESSION["year-min"])) {
-                $where[] = "ks.rok_wydania >= '%s'";
+                $where[] = "ks.rok_wydania >= ?";
                 $values[] = $_SESSION["year-min"];
             }
 
             if (!empty($_SESSION["year-max"])) {
-                $where[] = "ks.rok_wydania <= '%s'";
+                $where[] = "ks.rok_wydania <= ?";
                 $values[] = $_SESSION["year-max"];
             }
 
@@ -281,7 +281,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $author = file_get_contents("../template/content-authors.php"); // load the content from the external template file into string
 
-        while ($row = $result->fetch_assoc()) {   // replace fields in $author string to author data from $result, display result content as HTML
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {   // replace fields in $author string to author data from $result, display result content as HTML
             echo sprintf($author, $row['id_autora'], $row["imie"], $row["nazwisko"], $row["imie"], $row["nazwisko"], $row["ilosc_ksiazek"]);
         }
     }
@@ -293,7 +293,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         echo sprintf($author, "", "", "");
 
-        while ($row = $result->fetch_assoc()) { // tyle ile jest autorów (imie, nazwisko, id_autora)
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) { // tyle ile jest autorów (imie, nazwisko, id_autora)
             echo sprintf($author, $row["id_autora"], $row["imie"], $row["nazwisko"]); // replace fields in $author string to author data from $result, display result content as HTML
         }
     }
@@ -307,7 +307,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         echo sprintf($listItem, $categoryName, $categoryName); // replace fields in $listItem string to category data from $result, display result content as HTML
 
-		while ($row = $result->fetch_assoc()) {// tyle ile jest kategorii (name);
+		while ($row = $result->fetch(PDO::FETCH_ASSOC)) {// tyle ile jest kategorii (name);
             echo sprintf($listItem, $row["nazwa"], $row["nazwa"]);
 		}
     }
@@ -320,7 +320,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         echo sprintf($category, $categoryName, $categoryName);
 
-        while ($row = $result->fetch_assoc()) { // tyle ile jest kategorii
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) { // tyle ile jest kategorii
             echo sprintf($category, $row["nazwa"], $row["nazwa"]); // replace fields in $author string to author data from $result, display result content as HTML
         }
     }
@@ -331,7 +331,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $i = 0;
 
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             $category = file_get_contents("../template/admin/categories.php"); // load the content from the external template file into string
             echo sprintf($category, $row['id_kategorii'], $row["nazwa"], $row["id_kategorii"], $row["id_kategorii"], $row["nazwa"], $row["id_kategorii"]); // replace fields in $order string to author data from $result, display result content as HTML
             $i++;
@@ -343,7 +343,7 @@ use PHPMailer\PHPMailer\SMTP;
         // funkcja wykona się, tylko jeśli $result zawiera conajmniej jeden rekord;
         $i = 0;
 
-        while ($row = $result->fetch_assoc()) {
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
 
             $book = file_get_contents("../template/content-books.php"); // load the content from the external template file into string
             $row["ilosc_egzemplarzy"] = ($row["ilosc_egzemplarzy"] === null) ? 'niedostępna' : ($row["ilosc_egzemplarzy"] > 0 ? 'dostępna' : 'niedostępna');
@@ -357,14 +357,14 @@ use PHPMailer\PHPMailer\SMTP;
 
         // \book.php - jeśli usunięto komentarze do książki - aktualizacja po wejściu na \user\book.php
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
         $_SESSION["rating"] = $row["rating"];
         $_SESSION["liczba_ocen"] = $row["liczba_ocen"];
         $_SESSION["avg_rating"] = $row["rating"];
 
         if ($row["liczba_ocen"] == 0) {
-            query("UPDATE books SET rating = '' WHERE books.id_ksiazki = '%s'", "", $row["id_ksiazki"]);
+            query("UPDATE books SET rating = NULL WHERE books.id_ksiazki = ?", "", $row["id_ksiazki"]);
         }
     }
 
@@ -372,7 +372,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         // get book-details on book.php - page ;
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
         // id_ksiazki         | 1
         // tytul              | Symfonia C++ wydanie V
@@ -444,7 +444,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $_SESSION["comments"] = [];
 
-        query("SELECT km.id_klienta, km.tresc, km.data, kl.imie, rt.ocena FROM comments AS km, customers AS kl, ratings AS rt WHERE km.id_klienta = kl.id_klienta AND rt.id_klienta = kl.id_klienta AND km.id_ksiazki = rt.id_ksiazki AND km.id_ksiazki = '%s'", "getComments", $_SESSION["id_ksiazki"]);
+        query("SELECT km.id_klienta, km.tresc, km.data, kl.imie, rt.ocena FROM comments AS km, customers AS kl, ratings AS rt WHERE km.id_klienta = kl.id_klienta AND rt.id_klienta = kl.id_klienta AND km.id_ksiazki = rt.id_ksiazki AND km.id_ksiazki = ?", "getComments", $_SESSION["id_ksiazki"]);
         // (!) $_SESSION["comments"]; - ta zmienna zawiera wykorzystany szablon HTML (przechowuje wszystkie komentarze danej książki !);
 
 /*        $_SESSION["comments"] => Array
@@ -496,7 +496,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $_SESSION["ratings"] = []; // create new empty array;
 
-        while($row = $result->fetch_assoc()) { // "ocena", "liczba_ocen";
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) { // "ocena", "liczba_ocen";
 
             $book_rating = $row['ocena'];
             $num_of_ratings = $row['liczba_ocen'];
@@ -525,7 +525,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $_SESSION["comments"] = []; // stworzenie nowej pustej tablicy ;
 
-        while ($row = $result->fetch_assoc()) // tyle ile jest komentarzy do tej książki;
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) // tyle ile jest komentarzy do tej książki;
         {
             // load the content from the external template file into string ;
             $comment = file_get_contents("../template/book-comment.php");
@@ -538,7 +538,7 @@ use PHPMailer\PHPMailer\SMTP;
     // ..\user\book.php - POST ;
     function getBookId($result) { // get_book_id
         // get highest book-id from db to apply max-range filter in \user\book.php (POST);
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         //$_SESSION["max-book-id"] = $row["id_ksiazki"]; // "35"
         return $row["id_ksiazki"];
     }
@@ -555,7 +555,7 @@ use PHPMailer\PHPMailer\SMTP;
         $bookIdSanitized = filter_var($bookId, FILTER_SANITIZE_NUMBER_INT); // "35" or FALSE; // sanitize book-id; // remove any non-numeric characters. This filter will leave only the numeric characters;
 
         // get highest book-id from database ;
-        $maxBookId = query("SELECT MAX(id_ksiazki) AS id_ksiazki FROM books", "getBookId", "");
+        $maxBookId = query("SELECT MAX(id_ksiazki) AS id_ksiazki FROM books", "getBookId", []);
         // $_SESSION["max-book-id"] => "35" or NULL;
         // - set variable to be applied in book-id filter below;
 
@@ -570,7 +570,7 @@ use PHPMailer\PHPMailer\SMTP;
 
 
         // check if there is really a book with that id ;
-        $bookExists = query("SELECT id_ksiazki FROM books WHERE id_ksiazki = '%s'", "verifyBookExists", $bookIdValidated);
+        $bookExists = query("SELECT id_ksiazki FROM books WHERE id_ksiazki = ?", "verifyBookExists", $bookIdValidated);
         // $_SESSION["book_exists"] --> true or NULL - zależnie od tego czy książka o takim ID istnieje;
 
         if (empty($bookIdSanitized) || empty($bookIdValidated) || empty($bookExists) || empty($maxBookId) || ($bookIdValidated != $bookId)) {
@@ -588,7 +588,7 @@ use PHPMailer\PHPMailer\SMTP;
         // check if book is available in warehouse
         // add-to-cart.php
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
         if ($row["ilosc_dostepnych_egzemplarzy"] > 0) {
             $_SESSION["book-available"] = true;
@@ -603,25 +603,25 @@ use PHPMailer\PHPMailer\SMTP;
         // wykona się tylko, jeśli zwrócono conajmniej 1 wiersz; (num_rows)
 
         // get highest author-id from db to apply max-range filter in ..\admin\add-book-data, \edit-book-data (POST), \user\index.php - adv-search - prg;
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
         return $row["id_autora"]; // "25"
     }
 
     function getPublisherId($result) { // get_publisher_id
         // get highest publisher-id from db to apply max-range filter in ..\admin\add-book-data.php (POST);
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["max-publisher-id"] = $row["id_wydawcy"]; // "5"
     }
 
     function getCategoryId($result) { // get_category_id
         // get highest category-id from db to apply max-range filter in ..\admin\add-book-data.php (POST);
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["max-category-id"] = $row["id_kategorii"]; // "7"
     }
 
     function getMagazineId($result) { // get_magazine_id
         // get highest publisher-id from db to apply max-range filter in ..\admin\add-book-data.php, \edit-book-data.php (POST);
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["max-magazine-id"] = $row["id_magazynu"]; // "2"
     }
 
@@ -634,7 +634,7 @@ use PHPMailer\PHPMailer\SMTP;
 
     function resetPasswordCheckEmail($result) { // reset_password.php - resetowanie hasła
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["email-exists"] = true;
         $_SESSION["imie"] = $row["imie"];
 
@@ -667,7 +667,7 @@ use PHPMailer\PHPMailer\SMTP;
         // reset-password-form.php;
         // check, if there is any token assigned to that e-mail;
 
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["token-exists"] = true;
         $_SESSION["email"] = $row["email"];
         $_SESSION["exp-time"] = $row["exp_time"];
@@ -731,7 +731,7 @@ use PHPMailer\PHPMailer\SMTP;
         // count_cart_quantity // add_to_cart.php - zapisuje do zmiennej sesyjnej ilość książek klienta w koszyku;
         // \user\index.php - pobiera ilość książek klienta w koszyku;
 
-		$row = $result->fetch_assoc();
+		$row = $result->fetch(PDO::FETCH_ASSOC);
 
 //		if($row['suma'] == NULL) {
 //			$_SESSION['koszyk_ilosc_ksiazek'] = 0;
@@ -742,7 +742,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $_SESSION["koszyk_ilosc_ksiazek"] = ($row["suma"] == NULL) ? 0 : $row["suma"]; // SUM(ilosc) AS suma -> $row["suma"];
 
-		//$result->free_result();
+		//$result->closeCursor();
 
         // !!! $result -> num_rows
         // w przypadku gdy podano id nieistniejącego klienta, zwróci 1 WIERSZ, z wartością NULL (suma == NULL)
@@ -752,7 +752,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         // \user\change_cart_quantiyt.php - oblicza sumę (cenę) książek w koszyku klienta;
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
         $_SESSION["suma_zamowienia"] = $row["suma"];
 
@@ -782,10 +782,10 @@ use PHPMailer\PHPMailer\SMTP;
 
         query("SELECT ROUND(SUM(ko.ilosc * ks.cena),2) AS suma
                      FROM customers AS kl, shopping_cart AS ko, books AS ks
-                     WHERE kl.id_klienta = '%s' AND kl.id_klienta = ko.id_klienta AND ko.id_ksiazki = ks.id_ksiazki
+                     WHERE kl.id_klienta = ? AND kl.id_klienta = ko.id_klienta AND ko.id_ksiazki = ks.id_ksiazki
                      GROUP BY kl.id_klienta", "countCartSum", $_SESSION["id"]); // <-- $_SESSION["suma_zamowienia"]
 
-		while ($row = $result->fetch_assoc())
+		while ($row = $result->fetch(PDO::FETCH_ASSOC))
 		{
             // load the content from the external template file into string
             $book = file_get_contents("../template/cart-products.php");
@@ -802,24 +802,24 @@ use PHPMailer\PHPMailer\SMTP;
 
         $_SESSION["delivery-types"] = [];
 
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
 
             $_SESSION["delivery-types"][$row["nazwa"]] = ["id" => $row["id"], "cena" => $row["cena"]];
         }
 
-        $result->free_result();
+        $result->closeCursor();
     }
 
     function getPaymentMethods($result) { // \user\submit_order.php - pobierz możliwe metody płatności z bazy danych;
 
         $_SESSION["payment-methods"] = [];
 
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
 
             $_SESSION["payment-methods"][$row["nazwa"]] = ["id" => $row["id"], "oplata" => $row["oplata"]];
         }
 
-        $result->free_result();
+        $result->closeCursor();
     }
 
 	function insertOrderDetails($result) // insert_order_details
@@ -827,8 +827,9 @@ use PHPMailer\PHPMailer\SMTP;
         // order.php -> insert do tabeli szczegoly_zamowienia - na podstawie tabeli koszyk
 
 		$id_zamowienia = $_SESSION["last_order_id"]; // id_zamowienia -> get_last_order_id()
+		$allDetailsInserted = true;
 
-		while ($row = $result->fetch_assoc())        // wiersze z tabeli koszyk
+		while ($row = $result->fetch(PDO::FETCH_ASSOC))        // wiersze z tabeli koszyk
 		{
 		  	//echo $row['id_klienta'] . ", " .$row['id_ksiazki'] . ", " . $row['ilosc'] . "<br>"; // remove in the future
 
@@ -842,14 +843,19 @@ use PHPMailer\PHPMailer\SMTP;
 
             $cart = [$id_zamowienia, $id_ksiazki, $ilosc];
 
-		  	query("INSERT INTO order_details VALUES ('%s', '%s', '%s')", "", $cart);
+	            if (query("INSERT INTO order_details VALUES (?, ?, ?)", "", $cart) !== true) {
+	                $allDetailsInserted = false;
+	                break;
+	            }
 
-            //query("UPDATE warehouse_books SET ilosc_dostepnych_egzemplarzy=ilosc_dostepnych_egzemplarzy-'%s' WHERE id_ksiazki='%s'", "", [$ilosc, $id_ksiazki]);
+            //query("UPDATE warehouse_books SET ilosc_dostepnych_egzemplarzy=ilosc_dostepnych_egzemplarzy-? WHERE id_ksiazki=?", "", [$ilosc, $id_ksiazki]);
 
 		  	// echo '<a href="order_details.php?order_id='.$row['id_zamowienia'].' "> Szczegóły zamówienia </a><br>';
 		}
 
-		$result->free_result();
+		$result->closeCursor();
+
+		return $allDetailsInserted;
 	}
 
 	function getOrders($result) { // get_orders // wywołanie w my_orders.php
@@ -865,28 +871,39 @@ use PHPMailer\PHPMailer\SMTP;
         // suma                     - 301.65
         // sposob_platnosci         - Blik
             $i = 0;
-		while ($row = $result->fetch_assoc()) { // dla każdego wiersza z zamówieniem;
+		while ($row = $result->fetch(PDO::FETCH_ASSOC)) { // dla każdego wiersza z zamówieniem;
                     //getOrderSum("", $row["id_zamowienia"]); // suma zam; --> $_SESSION["order_sum"]; // ?
                     // ✓ zapisze sumę zamówienia w zmiennej sesyjnej; $_SESSION["order_sum"]; // ?
             // load the content from the external template file into string
             $order = file_get_contents("../template/order-details.php"); // <div class="order">
                 // pojemnik na zamówienie - div class="order" --> widok nagłówka tabeli z pojedynczym zamówieniem --> data, status, numer_zamówienia (ID), sposób_płatności
 
-            $orderDate = DateTime::createFromFormat('Y-m-d H:i:s', $row["data_zlozenia_zamowienia"])->format('d-m-Y H:i:s');
-
             // replace fields in $order string to order data from $result, display result content as HTML;
             echo sprintf($order, $row["data_zlozenia_zamowienia"], $row["status"], $row["id_zamowienia"], $row["sposob_platnosci"]); // pojemnik na tabelę z zamówieniem, nagłówek tabeli;
-            query("SELECT id_ksiazki, ilosc FROM order_details WHERE id_zamowienia = '%s'", "getOrderDetails", $row["id_zamowienia"]);
+            query("SELECT id_ksiazki, ilosc FROM order_details WHERE id_zamowienia = ?", "getOrderDetails", $row["id_zamowienia"]);
             // $row --> ["id_ksiazki"], ["ilosc"] <-- ksiązki wchodzące w skład danego zamówienia (id_zamowienia);
                 // --> $_SESSION["order_details_books_id"];
                 // ✓ pojedyncze wiersze z danymi o książce w tym zamówieniu;
                 // wiele wierszy -> "id_ksiazki", "ilosc";
                     /*for($i = 0; $i < count($_SESSION['order_details_books_id']); $i++) {
                         $book_id = $_SESSION['order_details_books_id'][$i];
-                        query("SELECT tytul, cena, rok_wydania FROM ksiazki WHERE id_ksiazki = '%s'", "order_details_get_book", $book_id);
+                        query("SELECT tytul, cena, rok_wydania FROM ksiazki WHERE id_ksiazki = ?", "order_details_get_book", $book_id);
                     }*/
 
-            $_SESSION["termin_dostawy"] = DateTime::createFromFormat('Y-m-d', $row["termin_dostawy"])->format('d-m-Y');
+            $expectedDeliveryDate = $row["termin_dostawy"];
+            $_SESSION["termin_dostawy"] = null;
+
+            if (is_string($expectedDeliveryDate) && $expectedDeliveryDate !== "" && $expectedDeliveryDate !== "0000-00-00") {
+                $parsedExpectedDeliveryDate = DateTime::createFromFormat('!Y-m-d', $expectedDeliveryDate);
+                $dateParseErrors = DateTime::getLastErrors();
+
+                if (
+                    $parsedExpectedDeliveryDate !== false &&
+                    ($dateParseErrors === false || ($dateParseErrors["warning_count"] === 0 && $dateParseErrors["error_count"] === 0))
+                ) {
+                    $_SESSION["termin_dostawy"] = $parsedExpectedDeliveryDate->format('d-m-Y');
+                }
+            }
             $_SESSION["data_wysłania_zamowienia"] = $row["data_wysłania_zamowienia"];
             $_SESSION["data_dostarczenia"] = $row["data_dostarczenia"];
                 /* echo "<br> 608 termin dostawy -> <br>" . $_SESSION["termin_dostawy"] . "<br>";
@@ -974,7 +991,7 @@ use PHPMailer\PHPMailer\SMTP;
         $_SESSION["order_details_books_id"] = [];
         $_SESSION["order_details_books_quantity"] = [];
             $i = 0;
-        while ($row = $result->fetch_assoc()) { // (!) - dla każdej książki ! (szczegoly_zamowienia) - wchodzącej w skład danego zamówienia (id_zamowienia) --> wiele wierszy - "id_książki", "ilość";
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) { // (!) - dla każdej książki ! (szczegoly_zamowienia) - wchodzącej w skład danego zamówienia (id_zamowienia) --> wiele wierszy - "id_książki", "ilość";
             // tutaj wyświetla w widoku pojedynczy wiesz (id_ksiazki, obrazek, informacje o książke, ...) w tabeli tego zamówienia;
                     /*echo "<br><strong>order_id  &rarr;</strong> " .$row['id_zamowienia'].", <strong>book_id  &rarr;</strong> ".$row['id_ksiazki'].", <strong>quantity &rarr;</strong> " .$row['ilosc']. "<br>";*/
                     //echo "<strong>quantity &rarr;</strong> " .$row['ilosc']. "<br>";
@@ -986,7 +1003,7 @@ use PHPMailer\PHPMailer\SMTP;
                     /*$order = file_get_contents("../template/order-details-book.php");
                     // replace fields in $order string to author data from $result, display result content as HTML
                     echo sprintf($order, $row['ilosc']);*/
-            query("SELECT tytul, cena, au.imie, au.nazwisko, rok_wydania, image_url FROM books AS ks, author AS au WHERE ks.id_autora = au.id_autora AND  ks.id_ksiazki = '%s'", "orderDetailsGetBook", $_SESSION["order_details_books_id"][$i]); // To jest pojedynczy "Wiersz" - w widoku w tabeli - który wyświetla Pojedynczą książkę w Tym zamówieniu
+            query("SELECT tytul, cena, au.imie, au.nazwisko, rok_wydania, image_url FROM books AS ks, author AS au WHERE ks.id_autora = au.id_autora AND  ks.id_ksiazki = ?", "orderDetailsGetBook", $_SESSION["order_details_books_id"][$i]); // To jest pojedynczy "Wiersz" - w widoku w tabeli - który wyświetla Pojedynczą książkę w Tym zamówieniu
             $i++;
         }
     }
@@ -1003,7 +1020,7 @@ use PHPMailer\PHPMailer\SMTP;
             // image_url   - Java_techniki_zaawansowane.png
         // $_SESSION["order_details_books_id"][$i] <-- tablica przechowująca ID książek wchodzących w skład danego zamówienia;
         // $_SESSION["order_details_books_quantity"][$i] <-- tablica przechowująca ILOŚCI EGZEMPLARZY książek wchodzących w skład danego zamówienia;
-		$row = $result->fetch_assoc();
+		$row = $result->fetch(PDO::FETCH_ASSOC);
         // load the content from the external template file into string
         $order = file_get_contents("../template/order-details-book.php");
             // użyto zapisu "count($_SESSION["order_details_books_quantity"])" - ponieważ w każdej iteracji ta tablica rośnie, i zawiera dokładnie tyle elementów - ile jest wierszy (książek) w zamówieniu - stąd można użyć tego zapisu do numeracji (l.p.) -> "1", "2", "3" ...;
@@ -1021,12 +1038,12 @@ use PHPMailer\PHPMailer\SMTP;
 
     function getOrderSum($result = null, $order_id = null) { // get_order_sum
 
-        if (!($result instanceof mysqli_result)) { // dla funkcji get_orders();
-            query("SELECT kwota FROM payments WHERE id_zamowienia='%s'", "getOrderSum", $order_id);
+        if (!($result instanceof PDOStatement)) { // dla funkcji get_orders();
+            query("SELECT kwota FROM payments WHERE id_zamowienia=?", "getOrderSum", $order_id);
         } else  {
             // to się wywoła rekurencyjnie z warunku wyżej - zapisze sumę zamówienia do zmiennej sesyjnej;
             // $result was passed, do something with it;
-                $row = $result->fetch_assoc();
+                $row = $result->fetch(PDO::FETCH_ASSOC);
             $_SESSION["order_sum"] = $row["kwota"];
         }
     }
@@ -1035,15 +1052,15 @@ use PHPMailer\PHPMailer\SMTP;
 
         // verify_password // change_password.php (zmiana hasła); // confirm_password.php (usuwanie konta);
 
-		/*while ($row = $result->fetch_assoc())
+		/*while ($row = $result->fetch(PDO::FETCH_ASSOC))
 		{
 		  	$_SESSION['stare_haslo'] = $row['haslo'];
 		}
-		$result->free_result();*/
+		$result->closeCursor();*/
 
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["password_hashed"] = $row["haslo"]; // hasło klienta (lub pracownika) w postaci zahashowanej;
-        // $result->free_result();
+        // $result->closeCursor();
 
         //echo "$_SESSION password_hashed = <br>"; echo $_SESSION["password_hashed"]; exit();
 	}
@@ -1071,9 +1088,9 @@ use PHPMailer\PHPMailer\SMTP;
 
         unset($_SESSION["invalid_credentials"]);
 
-		$row = $result->fetch_assoc(); // wiersz - pola tabeli = tablica asocjacyjna;
+		$row = $result->fetch(PDO::FETCH_ASSOC); // wiersz - pola tabeli = tablica asocjacyjna;
 
-/*if(empty($row)) { // (testowałem) --> to się wykona, ✓✓✓ JEŚLI PODANO ZŁY E-MAIL (nieistniejący) (ponieważ wynika to z kwerendy, WHERE email = '%s' -> 0 zwróconych wierszy) !
+/*if(empty($row)) { // (testowałem) --> to się wykona, ✓✓✓ JEŚLI PODANO ZŁY E-MAIL (nieistniejący) (ponieważ wynika to z kwerendy, WHERE email = ? -> 0 zwróconych wierszy) !
 
     $_SESSION["blad"] = '<span class="error">Nieprawidłowy e-mail lub hasło</span>';
     // błędne dane logowania (NIEISTNIEJĄCY EMAIL) -> przekierowanie do zaloguj.php + komunikat;
@@ -1115,7 +1132,7 @@ use PHPMailer\PHPMailer\SMTP;
 
 			//unset($_SESSION["blad"]); // usuwa komunikat o błędzie logowania; // jest potrzebne, ponieważ mogła nastąpić sytuacja, w której klient podał złe dane (nastąpiło ustawienie zmiennej $_SESSION["blad"]), po czym nastąpiło logowanie pracownika (wszystkie dane były poprawne) - wtedy zmienna $_SESSION["blad"] istnieje, i należy ją usunąć;
 
-			//$result->free_result();   // pozbywamy się z pamięci rezultatu zapytania; free(); close();
+			//$result->closeCursor();   // pozbywamy się z pamięci rezultatu zapytania; free(); close();
 
             if ($id === "id_klienta") {
 
@@ -1123,7 +1140,7 @@ use PHPMailer\PHPMailer\SMTP;
 
                 query("SELECT SUM(ilosc) AS suma 
                              FROM shopping_cart 
-                             WHERE id_klienta='%s'", "countCartQuantity", $_SESSION["id"]);
+                             WHERE id_klienta=?", "countCartQuantity", $_SESSION["id"]);
                 // pobranie liczby książek znajdujących się w kosztku; countCartQuantity() -> $_SESSION['koszyk_ilosc_ksiazek'] -> zapis do zmiennej;
 
                 header('Location: index.php'); // przekierowanie do strony index.php
@@ -1151,6 +1168,12 @@ use PHPMailer\PHPMailer\SMTP;
 		$_SESSION["e_email"] = "Istnieje już konto przypisane do tego adresu email";
 	}
 
+    function getLastInsertId($connection) {
+        $insertId = $connection->lastInsertId();
+
+        return ($insertId === false || $insertId === "0") ? false : $insertId;
+    }
+
     function register($polaczenie) {
 
         // $polaczenie object - to receive last insert id;
@@ -1172,10 +1195,16 @@ use PHPMailer\PHPMailer\SMTP;
         echo "<br> polaczenie --> " . "<br>";     // MySQL connection object;
         print_r($polaczenie);
         echo "<br><br>";
-        print_r($polaczenie->insert_id);          // "134" / integer
-        echo "<br>". gettype($polaczenie->insert_id);*/
+        print_r($polaczenie->lastInsertId());          // "134" / integer
+        echo "<br>". gettype($polaczenie->lastInsertId());*/
 
         // dodanie nowego użytkownika - rejestracja.php
+        $addressId = getLastInsertId($polaczenie);
+
+        if ($addressId === false) {
+            return false;
+        }
+
         $_SESSION["udanarejestracja"] = true;
 
             // pobranie ID ostatnio wstawionego adresu  ->
@@ -1183,7 +1212,9 @@ use PHPMailer\PHPMailer\SMTP;
             // $_SESSION['last_adres_id'] -> id ostatnio dodanego adresu;
 
         // pobranie ID ostatnio wstawionego adresu  ->
-        $_SESSION["last_adres_id"] = $polaczenie->insert_id;
+        $_SESSION["last_adres_id"] = $addressId;
+
+        return $addressId;
 
         //echo "<br> $ SESSION['last_adres_id'] --> " . "<br>";         // 1
         //print_r($_SESSION['last_adres_id']); exit();
@@ -1211,19 +1242,9 @@ use PHPMailer\PHPMailer\SMTP;
         return true;
     }
 
-    function verifyPublisherExists($result) { // \admin\edit-book-data
-
-        if($result->num_rows) {
-            // \admin\edit-book.php - check if author with given ID (in POST request) exist, if author exist - return true in that session variable ;
-                $_SESSION['publisher-exists'] = true;
-            $result->free_result();
-
-        } else { // można nawet to zakomentować;
-            //echo "<br>no<br>";
-            // do nothing !
-        }
+    function verifyPublisherExists($result) {
+        $_SESSION['publisher-exists'] = true;
     }
-
     function verifyCategoryExists($result) {
         // funkcja wywołuje się tylko wtedy, gdy $result zwrócił rekordy! ($num_rows > 0);
 
@@ -1246,24 +1267,13 @@ use PHPMailer\PHPMailer\SMTP;
     }
 
     function verifyWarehouseExists($result) {
-        // \admin\add-book-data.php
-        if($result->num_rows) {
-            // \admin\edit-book.php - check if author with given ID (in POST request) exist, if author exist - return true in that session variable ;
-            $_SESSION['warehouse-exists'] = true;
-            $result->free_result();
-
-        } else { // można nawet to zakomentować;
-            //echo "<br>no<br>";
-            // do nothing !
-        }
-
+        $_SESSION['warehouse-exists'] = true;
     }
-
     function orderDetailsVerifyOrderExists($result) { // zwrócono rekordy a więc jest takie zamówienie (admin\order-details.php);
         //echo "\n 1014 - function -> orderDetailsVerifyOrderExists \n\n";
 
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["order-date"] = $row["data_zlozenia_zamowienia"];
         $_SESSION["client-name"] = $row["imie"];
         $_SESSION["client-surname"] = $row["nazwisko"];
@@ -1288,9 +1298,9 @@ use PHPMailer\PHPMailer\SMTP;
     /*function get_id($result)
     {
         // order.php -> get_last_order_id($result) -> ustawia id ostatniego zamówienia w zmiennej sesyjnej
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION['last_order_id'] = $row["id_zamowienia"];
-            $result->free_result();
+            $result->closeCursor();
     }*/
 
     function getLastOrderId($connection) // get_last_order_id
@@ -1300,28 +1310,46 @@ use PHPMailer\PHPMailer\SMTP;
             // query("SELECT id_zamowienia FROM zamowienia ORDER BY id_zamowienia DESC LIMIT 1", "get_id", "");
 
         // - pobranie id nowo wstawionego wiersza (nowo wstawianego zamówienia);
-        $_SESSION["last_order_id"] = $connection->insert_id;
+        $orderId = getLastInsertId($connection);
+
+        if ($orderId === false) {
+            return false;
+        }
+
+        $_SESSION["last_order_id"] = $orderId;
+
+        return $orderId;
     }
 
     function get_last_book_id($polaczenie) { // admin\add-book-data.php;
-        $_SESSION["last-book-id"] = $polaczenie->insert_id;
+        $bookId = getLastInsertId($polaczenie);
+
+        if ($bookId === false) {
+            return false;
+        }
+
+        $_SESSION["last-book-id"] = $bookId;
+
+        return $bookId;
     }
 
-    function addBookIntoWarehouse() {
+    function addBookIntoWarehouse($connection) {
         $_SESSION["add-book-successful"] = true;
+
+        return true;
     }
 
     /*function get_address_id($result) // wywołanie w funkcji register(); // rejestracja.php;
     {
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
             $_SESSION['last_adres_id'] = $row["adres_id"];
-        $result->free_result();
+        $result->closeCursor();
     }*/
 
     /*function display_order_details($result) {
 
         // get book details on book.php paeg
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
         // echo "<br><br> row --> <br><br>";
         // print_r($row);
         // load the content from the external template file into string
@@ -1339,29 +1367,29 @@ use PHPMailer\PHPMailer\SMTP;
 
         require "../view/admin/order-header.php"; // table header;
 
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
                         // echo "<br>" . $row["id_zamowienia"] . " | " . $row["data_zlozenia_zamowienia"] . " | " . $row["imie"] . " " . $row["nazwisko"] . " | " . $row["kwota"] . " | " . $row["sposob_platnosci"] . " | " . $row["status"] . "<br><hr>";
             // load the content from the external template file into string
             $order = file_get_contents("../template/admin/orders.php");
             // replace fields in $order string to author data from $result, display result content as HTML
             echo sprintf($order, $row["id_zamowienia"], $row["data_zlozenia_zamowienia"], $row["imie"], $row["nazwisko"], $row["kwota"], $row["metoda_platnosci"], $row["id_zamowienia"], $row["status"], $row["id_zamowienia"], $row["id_zamowienia"], $row["id_zamowienia"], $row["id_zamowienia"]);
         }
-        //$result->free_result();
+        //$result->closeCursor();
     }
 
     function get_all_books($result) { // admin/books;
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             // load the content from the external template file into string
             $book = file_get_contents("../template/admin/books.php");
             // replace fields in $order string to author data from $result, display result content as HTML
             echo sprintf($book, $row["id_ksiazki"], $row["tytul"], $row["nazwa_kategorii"], $row["cena"], $row["imie"], $row["nazwisko"], $row["nazwa_magazynu"], $row["ilosc_dostepnych_egzemplarzy"], $row["id_ksiazki"],  $row["id_ksiazki"], $row["id_magazynu"], $row["id_ksiazki"], $row["id_magazynu"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_magazynu"]);
         }
-        //$result->free_result();
+        //$result->closeCursor();
     }
 
     function get_orders_boxes($result) {
 
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
                         //echo "<br>" . $row["id_zamowienia"] . " | " . $row["data_zlozenia_zamowienia"] . " | " . $row["imie"] . " " . $row["nazwisko"] . " | " . $row["kwota"] . " | " . $row["sposob_platnosci"] . " | " . $row["status"] . "<br><hr>";
 
             // load the content from the external template file into string
@@ -1369,14 +1397,14 @@ use PHPMailer\PHPMailer\SMTP;
             // replace fields in $order string to author data from $result, display result content as HTML
             echo sprintf($order, $row['id_zamowienia'], $row['id_zamowienia'], $row['id_zamowienia'], $row['id_zamowienia'], $row['id_zamowienia']);
         }
-        //$result->free_result();
+        //$result->closeCursor();
     }
 
     function getOrderDetailsAdmin($result) { // get_order_details_admin // \admin\order-details.php
 
         $i = 0;
-                        // $row = $result->fetch_assoc();
-        while($row = $result->fetch_assoc()) {
+                        // $row = $result->fetch(PDO::FETCH_ASSOC);
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
                         // echo "<br>" . $row["id_zamowienia"] . " | " . $row["data_zlozenia_zamowienia"] . " | " . $row["imie"] . " " . $row["nazwisko"] . " | " . $row["kwota"] . " | " . $row["sposob_platnosci"] . " | " . $row["status"] . "<br><hr>";
 
             // load the content from the external template file into string
@@ -1388,24 +1416,24 @@ use PHPMailer\PHPMailer\SMTP;
             $i++;
         }
 
-        //$result->free_result();
+        //$result->closeCursor();
     }
 
     function getOrderSumAdmin($result) { // get_order_sum_admin // \admin\order-details.php
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
         $orderSum = file_get_contents("../template/admin/order-sum.php");
 
         // replace fields in $order string to author data from $result, display result content as HTML
         echo sprintf($orderSum, $row["kwota"]);
 
-        //$result->free_result();
+        //$result->closeCursor();
     }
 
     function getOrderSummary($result) { // get_order_summary // \admin\order-details.php
 
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
 
         $_SESSION["status"] = $row["status"];
 
@@ -1413,26 +1441,26 @@ use PHPMailer\PHPMailer\SMTP;
 
         echo sprintf($orderSum, $row["metoda_platnosci"], $row["data_platnosci"], $row["forma_dostarczenia"]);
 
-        $result->free_result();
+        $result->closeCursor();
 
     }
 
     function get_employee($result) {
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["employee_id"] = $row["id_pracownika"];
-            $result->free_result();
+            $result->closeCursor();
     }
 
     function getEmployeeId($result) { // get_employee_id // order.php - pobranie id pracownika z najmniejszą liczbą zamówień;
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
         /*if($row === null) { // brak zwroconych. rekordow; (żaden pracownik nie był przypisany do żadnego zamówienia);
             // wybieramy losowego pracownika; $_SESSION["employee_id"];
             query("SELECT id_pracownika FROM pracownicy ORDER BY RAND() LIMIT 1", "get_employee", "");
         } else { // istnieje pracownik z najmniejszą liczbą przypisanych zamówień;
 
-            $result->free_result();
+            $result->closeCursor();
         }*/
 
         $_SESSION["employee_id"] = $row["id_pracownika"];
@@ -1444,7 +1472,7 @@ use PHPMailer\PHPMailer\SMTP;
 
     function showOrderStatusDate($result) {
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
         $orderStatus = array_keys($row)[0]; // "termin_dostawy" || "data_dostarczenia"
 
@@ -1479,7 +1507,7 @@ use PHPMailer\PHPMailer\SMTP;
         // \admin\book-details.php  $_SESSION["book-id"],
         //                          $_SESSION["warehouse-id"];
 
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
             // $_SESSION["status"] = $row["status"];
 
@@ -1493,65 +1521,65 @@ use PHPMailer\PHPMailer\SMTP;
 
         // pole "ile_razy_sprzedana" - określa liczbę zamówień, w których znalazła się ta książka. (nie jest to liczba sprzedanych sztuk!)
 
-        //$result->free_result();
+        //$result->closeCursor();
     }
 
     function createMagazineSelectList($result) { // \admin\add-book.php; \admin\books.php
 
         // create <option> elements inside <select> list based on warehouse names in database;
             // <option> elementy - są generowane dynamicznie na podstawie BD i danych o magazynach;
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             echo '<option value="'.$row["id_magazynu"].'">'.$row["nazwa"].'</option>';
         }
             /*echo '<option value="asdasd"></option>';*/ // remove thhat line in the future;
-        //$result->free_result();
+        //$result->closeCursor();
     }
 
     function createAuthorSelectList($result) { // \admin\add-book.php, \edit-book.php
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             echo '<option value="'.$row["id_autora"].'">'.$row["imie"]. " " . $row["nazwisko"] .'</option>';
         }
-        $result->free_result();
+        $result->closeCursor();
     }
 
     function createPublisherSelectList($result) { // \admin\add-book, \edit-book.php
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             echo '<option value="'.$row["id_wydawcy"].'">'.$row["nazwa_wydawcy"].'</option>';
         }
-        $result->free_result();
+        $result->closeCursor();
     }
 
     function createCategorySelectList($result) { // \admin\add-book.php, edit-book.php;
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             echo '<option value="'.$row["id_kategorii"].'">'.$row["nazwa"].'</option>';
         }
-        $result->free_result();
+        $result->closeCursor();
     }
 
     function createSubcategorySelectList($result) { // \admin\add-book, \edit-book.php
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             echo '<option value="'.$row["id_subkategorii"].'">'.$row["nazwa"].'</option>';
         }
-        $result->free_result();
+        $result->closeCursor();
     }
 
     // powyższe kilka funkcji można zoptymalizować tak, aby była to jedna (np używając tablicy num. a nie assocjacyjnych);
 
     function countBooksAvailable($result) { // zlicz sumę wszystkich książek w magazynie
         // \admin\admin.php
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["booksAmount"] = $row["liczba_ksiazek"];
     }
 
     function countpendingOrders($result) { // \admin\admin.php
         // liczba oczekujących zamówień (pending) --> status = "Oczekujące ..."
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["pendingOrders"] = $row["liczba_zamowien"];
     }
 
     function countTotalSales($result) { // zlicz sumę wszystkich książek w magazynie
             // \admin\admin.php
-            $row = $result->fetch_assoc();
+            $row = $result->fetch(PDO::FETCH_ASSOC);
         $_SESSION["totalSale"] = $row["totalSale"];
     }
 
@@ -1574,7 +1602,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $subcategories = []; // array();
 
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             // define an associative array (key-value pairs)
 /*$subcategory = [
     'id' => $row['id_subkategorii'],
@@ -1718,7 +1746,7 @@ use PHPMailer\PHPMailer\SMTP;
 
                 //echo 'File is uploaded successfully.';
 
-                /*query("UPDATE ksiazki SET tytul='%s', id_autora='%s', rok_wydania='%s', cena='%s', id_wydawcy='%s', image_url='%s', opis='%s', oprawa='%s', ilosc_stron='%s', wymiary='%s', id_subkategorii='%s' WHERE ksiazki.id_ksiazki='%s'", "updateBookData", [$title, $author, $year, $price, $publisher, $filename, $desc, $cover, $pages, $dims, $subcategory, $bookId]);*/
+                /*query("UPDATE ksiazki SET tytul=?, id_autora=?, rok_wydania=?, cena=?, id_wydawcy=?, image_url=?, opis=?, oprawa=?, ilosc_stron=?, wymiary=?, id_subkategorii=? WHERE ksiazki.id_ksiazki=?", "updateBookData", [$title, $author, $year, $price, $publisher, $filename, $desc, $cover, $pages, $dims, $subcategory, $bookId]);*/
 
             } catch (RuntimeException $e) {
                 //echo $e->getMessage();
@@ -1747,7 +1775,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $bookData = []; // array();
 
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             $data = [
                 'id_ksiazki' => $row['id_ksiazki'],
                 'tytul' => $row['tytul'],
@@ -1779,7 +1807,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         $categoryData = []; // array();
 
-        while($row = $result->fetch_assoc()) {
+        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
             $data = [
                 'id_kategorii' => $row['id_kategorii'],
                 'nazwa' => $row['nazwa']
@@ -1797,17 +1825,13 @@ use PHPMailer\PHPMailer\SMTP;
         $_SESSION["categoryNameTaken"] = true;
     }
 
-    function updateBookData($result) { // \admin\edit-boook.php
-        $_SESSION["update-book-successful"] = false;
-    }
-
     /*function updateCategoryName($result) {
         $_SESSION["update-category-successful"] = true;
     }*/
 
 
     /*function createEditForm($result) {
-        $row = $result->fetch_assoc();
+        $row = $result->fetch(PDO::FETCH_ASSOC);
 
         //$_SESSION["status"] = $row["status"];
 
@@ -1815,7 +1839,7 @@ use PHPMailer\PHPMailer\SMTP;
 
         echo sprintf($bookForm, $row["tytul"], $row["rok_wydania"], $row["opis"], $row["ilosc_stron"], $row["wymiary"]);
 
-        $result->free_result();
+        $result->closeCursor();
     }*/
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1837,7 +1861,7 @@ use PHPMailer\PHPMailer\SMTP;
                                     /*query("SELECT ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania,
                                     ks.kategoria,
                                     ks.rating, au.imie, au.nazwisko FROM ksiazki AS ks, autor AS au WHERE ks.id_autora = au.id_autora", "get_books", "");/*
-                                    //query("SELECT ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.kategoria, ks.rating, au.imie, au.nazwisko FROM ksiazki AS ks, autor AS au WHERE kategoria LIKE '%s' AND ks.id_autora = au.id_autora", "get_books",  $_SESSION['kategoria']);*/
+                                    //query("SELECT ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.kategoria, ks.rating, au.imie, au.nazwisko FROM ksiazki AS ks, autor AS au WHERE kategoria LIKE ? AND ks.id_autora = au.id_autora", "get_books",  $_SESSION['kategoria']);*/
 
             /*query("SELECT ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.rating,
                                      kt.nazwa, sb.id_kategorii,
@@ -1863,14 +1887,14 @@ use PHPMailer\PHPMailer\SMTP;
                             categories AS kt ON sb.id_kategorii = kt.id_kategorii
                         LEFT JOIN 
                             warehouse_books ON warehouse_books.id_ksiazki = ks.id_ksiazki
-                        GROUP BY ks.id_ksiazki", "getBooks", ""); // dane o ksiażce + ilość egzemplarzy na stanie
+                        GROUP BY ks.id_ksiazki", "getBooks", []); // dane o ksiażce + ilość egzemplarzy na stanie
         }
         else
         {
-            //query("SELECT id_ksiazki, tytul, cena, rok_wydania, kategoria FROM ksiazki WHERE kategoria LIKE '%s'", "get_books", $kategoria);
+            //query("SELECT id_ksiazki, tytul, cena, rok_wydania, kategoria FROM ksiazki WHERE kategoria LIKE ?", "get_books", $kategoria);
             /*query("SELECT ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.rating, kt.nazwa, sb.id_kategorii, au.imie, au.nazwisko
                          FROM ksiazki AS ks, autor AS au, kategorie AS kt, subkategorie AS sb
-                         WHERE kt.nazwa LIKE '%s' AND ks.id_autora = au.id_autora
+                         WHERE kt.nazwa LIKE ? AND ks.id_autora = au.id_autora
                          AND sb.id_kategorii = kt.id_kategorii AND ks.id_subkategorii = sb.id_subkategorii", "get_books",  $_SESSION['kategoria']);*/
 
             // dodanie statusu - "dostępna / niedostępna" -->
@@ -1890,10 +1914,10 @@ use PHPMailer\PHPMailer\SMTP;
                             categories AS kt ON sb.id_kategorii = kt.id_kategorii
                         LEFT JOIN 
                             warehouse_books ON warehouse_books.id_ksiazki = ks.id_ksiazki
-                        WHERE kt.nazwa LIKE '%s'                                   
+                        WHERE kt.nazwa LIKE ?
                         GROUP BY ks.id_ksiazki", "getBooks", $_SESSION["category"]); // dane o ksiażce + ilość egzemplarzy na stanie
 
-        // WHERE kt.nazwa LIKE '%s'
+        // WHERE kt.nazwa LIKE ?
 
         }
     }
@@ -1917,7 +1941,7 @@ use PHPMailer\PHPMailer\SMTP;
                         categories AS kt ON sb.id_kategorii = kt.id_kategorii
                     LEFT JOIN 
                         warehouse_books ON warehouse_books.id_ksiazki = ks.id_ksiazki
-                    WHERE kt.nazwa LIKE '%s' AND sb.nazwa LIKE '%s'                                  
+                    WHERE kt.nazwa LIKE ? AND sb.nazwa LIKE ?
                     GROUP BY ks.id_ksiazki", "getBooks", [$_SESSION["category"], $_SESSION["subcategory"]]); // dane o ksiażce + ilość egzemplarzy na stanie
     }
 
@@ -1929,7 +1953,7 @@ use PHPMailer\PHPMailer\SMTP;
 
     function getClients($result) {
 
-        while ( $row = $result->fetch_row() ) {
+        while ( $row = $result->fetch(PDO::FETCH_NUM) ) {
             foreach ($row as $value) {
                 if($value != ' ') {
                     echo $value . "<br>";
@@ -1941,92 +1965,133 @@ use PHPMailer\PHPMailer\SMTP;
 
     }
 
+// Poprzednia implementacja query() oparta na MySQLi, zachowana do porównania:
+//function query($query, $fun, $values) {
+//
+// // $query - SQL - "SELECT imie, nazwisko FROM klienci";
+//
+// // $fun   - callback function
+// // - wywołaj funkcję tylko wtedy, jeśli $result --> - jest obiektem, który posiada conajmniej jeden wiersz (num_rows) <-- zapytania typu SELECT
+// //                                                  - posiada wartość == "true" (bool) <-- dla zapytań INSERT, UPDATE, DELETE
+// //                                                    ORAZ stan BD został zmieniony (zaktualizowany, wstawiony, usunięty wiersz)
+//
+// // jeśli nie udało się wykonać zapytania, $result zwróci false;
+// // ---------------------------------------------------------------------------------------------------------------------
+//
+//     require "connect.php";
+//
+//     mysqli_report(MYSQLI_REPORT_STRICT);
+//
+//     try {
+//
+//         $connection = new mysqli($host, $db_user, $db_password, $db_name);
+//
+//         if ($connection->connect_errno) {
+//
+//             throw new Exception(mysqli_connect_errno()); // failed to connect to DB;
+//
+//         } else {
+//
+//             if (!is_array($values)) {
+//                 $values = [$values];
+//             }
+//
+//             for($i = 0; $i < count($values); $i++) {
+//                 $values[$i] = mysqli_real_escape_string($connection, $values[$i]);
+//             }
+//
+//             if ($result = $connection->query(vsprintf($query, $values))) {
+//
+//                 if ($result instanceof mysqli_result) {
+//
+//                     if ($result->num_rows) {
+//
+//                         //$fun($result);
+//                         return $fun($result);
+//
+//                     } /*else {
+//
+//                         // nie zrwócono żadnych wierszy ! (SELECT)
+//                     }*/
+//
+//                 } elseif ($result === true) { // (bool - true) - dla zapytań INSERT, UPDATE, DELETE ...
+//
+//                     if ($connection->affected_rows) { // && $fun
+//
+//                         if ($fun) {
+//
+//                             $fun($connection); // jeśli wymagane jest pobranie id ostatnio wstawionego wiersza - wywołaj funkcję;
+//
+//                         } else {
+//
+//                             return true;
+//
+//                         }
+//
+//                     } else {
+//
+//                         return false;
+//
+//                     }
+//                 }
+//
+//             } else {
+//
+//                 throw new Exception($connection->error);
+//
+//             }
+//
+//             $connection->close();
+//
+//         }
+//
+//     } catch(Exception $e) {
+//
+//         return false;
+//
+//     }
+//
+// }
+
 function query($query, $fun, $values) {
 
-// $query - SQL - "SELECT imie, nazwisko FROM klienci";
+        require "connect.php";
 
-// $fun   - callback function
-// - wywołaj funkcję tylko wtedy, jeśli $result --> - jest obiektem, który posiada conajmniej jeden wiersz (num_rows) <-- zapytania typu SELECT
-//                                                  - posiada wartość == "true" (bool) <-- dla zapytań INSERT, UPDATE, DELETE
-//                                                    ORAZ stan BD został zmieniony (zaktualizowany, wstawiony, usunięty wiersz)
-
-// jeśli nie udało się wykonać zapytania, $result zwróci false;
-// ---------------------------------------------------------------------------------------------------------------------
-
-    require "connect.php";
-
-    mysqli_report(MYSQLI_REPORT_STRICT);
-
-    try {
-
-        $connection = new mysqli($host, $db_user, $db_password, $db_name);
-
-        if ($connection->connect_errno) {
-
-            throw new Exception(mysqli_connect_errno()); // failed to connect to DB;
-
-        } else {
+        try {
+            $connection = new PDO("mysql:host=$host;dbname=$db_name;charset=utf8mb4", $db_user, $db_password);
+            $connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
             if (!is_array($values)) {
                 $values = [$values];
             }
 
-            for($i = 0; $i < count($values); $i++) {
-                $values[$i] = mysqli_real_escape_string($connection, $values[$i]);
-            }
+            $stmt = $connection->prepare($query);
+            $stmt->execute($values);
 
-            if ($result = $connection->query(vsprintf($query, $values))) {
-
-                if ($result instanceof mysqli_result) {
-
-                    if ($result->num_rows) {
-
-                        //$fun($result);
-                        return $fun($result);
-
-                    } /*else {
-
-                        // nie zrwócono żadnych wierszy ! (SELECT)
-                    }*/
-
-                } elseif ($result === true) { // (bool - true) - dla zapytań INSERT, UPDATE, DELETE ...
-
-                    if ($connection->affected_rows) { // && $fun
-
-                        if ($fun) {
-
-                            $fun($connection); // jeśli wymagane jest pobranie id ostatnio wstawionego wiersza - wywołaj funkcję;
-
-                        } else {
-
-                            return true;
-
-                        }
-
-                    } else {
-
-                        return false;
-
-                    }
+            if ($stmt->columnCount() > 0) { // SELECT
+                if ($stmt->rowCount() > 0) {
+                    return $fun($stmt);
+                } else {
+                    return null;
                 }
-
-            } else {
-
-                throw new Exception($connection->error);
-
+            } else { // INSERT, UPDATE, DELETE
+                if ($stmt->rowCount() > 0) {
+                    return $fun ? $fun($connection) : true;
+                } else {
+                    return false;
+                }
             }
-
-            $connection->close();
-
+        } catch (\Exception $e) {
+            // PROD
+            //error_log('Database error: '.$e->getMessage());
+            //echo "<span style='color: red;'>A server error occurred. Please try again later</span>";
+            //return false;
+            // DEV
+            error_log('Database error: ' . $e->getMessage());
+            echo "<span style='color: red;'>An exception occurred in the database: {$e->getMessage()}<br>File: {$e->getFile()}<br>Line: {$e->getLine()}</span>";
+            return false;
         }
-
-    } catch(Exception $e) {
-
-        return false;
-
     }
-
-}
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

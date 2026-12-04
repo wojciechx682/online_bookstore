@@ -16,14 +16,14 @@
             $query = "SELECT ks.id_ksiazki, ks.tytul, ks.cena,
                      kt.nazwa AS nazwa_kategorii, mgk.ilosc_dostepnych_egzemplarzy, au.imie, au.nazwisko, mg.nazwa AS nazwa_magazynu, mg.id_magazynu
                      FROM books AS ks, subcategories AS sbk, categories AS kt, author AS au, warehouse_books AS mgk, warehouse AS mg
-                     WHERE ks.id_subkategorii = sbk.id_subkategorii AND sbk.id_kategorii = kt.id_kategorii AND ks.id_autora = au.id_autora AND mgk.id_ksiazki = ks.id_ksiazki AND mgk.id_magazynu = mg.id_magazynu AND mg.id_magazynu='%s'";
+                     WHERE ks.id_subkategorii = sbk.id_subkategorii AND sbk.id_kategorii = kt.id_kategorii AND ks.id_autora = au.id_autora AND mgk.id_ksiazki = ks.id_ksiazki AND mgk.id_magazynu = mg.id_magazynu AND mg.id_magazynu=?";
 
             if(isset($_POST["admin-search-books-input"]) && ! empty($_POST["admin-search-books-input"])) {
 
                 $bookTitle = filter_var($_POST["admin-search-books-input"], FILTER_SANITIZE_STRING);
 
                 if($bookTitle) {
-                    $where[] = " AND ks.tytul LIKE '%%%s%%'";
+                    $where[] = " AND ks.tytul LIKE CONCAT('%', ?, '%')";
                     $values[] = $bookTitle;
                 }
             }

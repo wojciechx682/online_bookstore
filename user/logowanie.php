@@ -25,7 +25,7 @@
                                 ad.miejscowosc, ad.ulica, ad.numer_domu, ad.kod_pocztowy, ad.kod_miejscowosc
                          FROM customers AS kl, address AS ad 
                          WHERE kl.adres_id = ad.adres_id
-                         AND BINARY kl.email='%s'", "log_in", $email); // funkcja log_in (odpowiedzialna za logowanie) uzyska hasło z tablicy $_POST["password"];
+                         AND BINARY kl.email=?", "log_in", $email); // funkcja log_in (odpowiedzialna za logowanie) uzyska hasło z tablicy $_POST["password"];
 
             // funkcja log_in - ustawia $_SESSION["blad"] == "nieprawidłowy login lub hasło" - jeśli podano złe dane logowania;
                 // jeśli podano poprawne dane logowania, wewnątrz funkcji następuje przekierowanie do odpowiednich plików;
@@ -38,7 +38,7 @@
                                 ad.miejscowosc, ad.ulica, ad.numer_domu, ad.kod_pocztowy, ad.kod_miejscowosc
                          FROM employees AS pr, address AS ad 
                          WHERE pr.adres_id = ad.adres_id
-                         AND pr.email='%s'", "log_in", $email) ;
+                         AND pr.email=?", "log_in", $email) ;
                 // problem implementacyjny --> ✓ zmodyfikować funkcję log_in ! // ✓ dodac instrukcję warunkową (if);
             }
 

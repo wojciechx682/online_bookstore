@@ -40,7 +40,7 @@
 
         query("SELECT ks.id_ksiazki, ks.tytul, ks.rating, (SELECT COUNT(*) FROM ratings WHERE id_ksiazki = ks.id_ksiazki) AS liczba_ocen
                FROM books AS ks
-               WHERE ks.id_ksiazki = '%s'", "updateBookRates", $_SESSION["book-id"]); // <-- UPDATE
+               WHERE ks.id_ksiazki = ?", "updateBookRates", $_SESSION["book-id"]); // <-- UPDATE
 
         unset($_SESSION["rating"]);
             header('Location: ' . $_SERVER['REQUEST_URI'], true, 303);
@@ -90,11 +90,11 @@
                                              JOIN categories AS kt ON sb.id_kategorii = kt.id_kategorii 
                                              JOIN author AS au ON ks.id_autora = au.id_autora 
                                              JOIN publishers AS wd ON ks.id_wydawcy = wd.id_wydawcy 
-                                         WHERE ks.id_ksiazki = '%s'", "getBook", $_SESSION["book-id"]); // \template\book-page.php;
+                                         WHERE ks.id_ksiazki = ?", "getBook", $_SESSION["book-id"]); // \template\book-page.php;
 
                             $_SESSION["ratings"] = [];
 
-                            query("SELECT ocena, COUNT(ocena) AS liczba_ocen FROM ratings WHERE id_ksiazki = '%s' GROUP BY ocena ORDER BY ocena DESC", "getRatings", $_SESSION["book-id"]);
+                            query("SELECT ocena, COUNT(ocena) AS liczba_ocen FROM ratings WHERE id_ksiazki = ? GROUP BY ocena ORDER BY ocena DESC", "getRatings", $_SESSION["book-id"]);
 
                             $_SESSION["raings_array"] = json_encode($_SESSION["ratings"]); // JSON string;
 

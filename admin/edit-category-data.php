@@ -22,7 +22,7 @@ if (
 
     // check if category name is not already taken -->
         //unset($_SESSION["category-exists"]);
-    $categoryExists = query("SELECT kt.nazwa FROM categories AS kt WHERE kt.nazwa = '%s'", "verifyCategoryExists", $categoryName); // $_SESSION["categoryNameTaken"] --> true / NULL;
+    $categoryExists = query("SELECT kt.nazwa FROM categories AS kt WHERE kt.nazwa = ?", "verifyCategoryExists", $categoryName); // $_SESSION["categoryNameTaken"] --> true / NULL;
 
     // Check if values pass the tests;
     if ( empty($categoryName) || empty($categoryId) ) {
@@ -38,7 +38,7 @@ if (
 
         // all values are valid; - fields PASSED validation;
 
-        $updateSuccessful = query("UPDATE categories SET nazwa='%s' WHERE id_kategorii='%s'", "", [$categoryName, $categoryId]);
+        $updateSuccessful = query("UPDATE categories SET nazwa=? WHERE id_kategorii=?", "", [$categoryName, $categoryId]);
 
         if($updateSuccessful) {
 

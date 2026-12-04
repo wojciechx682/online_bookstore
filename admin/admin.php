@@ -2,13 +2,13 @@
     require_once "../authenticate-admin.php"; // Uwierzytelnienie administratora, przed dostępem do panelu admina - Czy jest zalogowany ? Czy jest to pracownik ?
                                               // check if user is logged-in, and user-type is "admin" - if not, redirect to login page ;
 
-    query("SELECT SUM(ilosc_dostepnych_egzemplarzy) AS liczba_ksiazek FROM warehouse_books", "countBooksAvailable", ""); // liczba wszystkich książek (dostępnych na magazynie);
+    query("SELECT SUM(ilosc_dostepnych_egzemplarzy) AS liczba_ksiazek FROM warehouse_books", "countBooksAvailable", []); // liczba wszystkich książek (dostępnych na magazynie);
 
-    query("SELECT COUNT(id_zamowienia) AS liczba_zamowien FROM orders WHERE status='Oczekujące na potwierdzenie' AND id_pracownika='%s'", "countpendingOrders", $_SESSION["id"]); // liczba oczekujących zamówień - przypisanych do tego pracownika; (status = "Oczekujące ...");
+    query("SELECT COUNT(id_zamowienia) AS liczba_zamowien FROM orders WHERE status='Oczekujące na potwierdzenie' AND id_pracownika=?", "countpendingOrders", $_SESSION["id"]); // liczba oczekujących zamówień - przypisanych do tego pracownika; (status = "Oczekujące ...");
 
     query("SELECT ROUND(SUM(pl.kwota),2) as totalSale
            FROM orders AS zm, payments AS pl 
-           WHERE zm.status='Dostarczono' AND zm.id_zamowienia = pl.id_zamowienia", "countTotalSales", ""); // całkowity przychód ze zrealizowanych zamówień;
+           WHERE zm.status='Dostarczono' AND zm.id_zamowienia = pl.id_zamowienia", "countTotalSales", []); // całkowity przychód ze zrealizowanych zamówień;
 ?>
 
 <!DOCTYPE HTML>

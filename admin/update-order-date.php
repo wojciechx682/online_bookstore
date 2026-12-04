@@ -30,7 +30,7 @@ $response = [];
 
         $_SESSION["order-date"] = $_POST["order-date"];
 
-            $updateSuccessful = query("UPDATE orders SET termin_dostawy='%s', data_wysłania_zamowienia='', data_dostarczenia='', status='W trakcie realizacji' WHERE id_zamowienia = '%s'", "", [$_POST["order-date"], $_SESSION["order-id"]]); // true / false;
+            $updateSuccessful = query("UPDATE orders SET termin_dostawy=?, data_wysłania_zamowienia=NULL, data_dostarczenia=NULL, status='W trakcie realizacji' WHERE id_zamowienia = ?", "", [$_POST["order-date"], $_SESSION["order-id"]]); // true / false;
         }
     }
 
@@ -46,7 +46,7 @@ $response = [];
 
         } else { // valid date
         $_SESSION["dispatch-date"] = $_POST["dispatch-date"] . " " . $_POST["dispatch-time"]; // ?
-            $updateSuccessful = query("UPDATE orders SET termin_dostawy='%s', data_wysłania_zamowienia='%s', data_dostarczenia='', status='Wysłano' WHERE id_zamowienia = '%s'", "", [$_POST["order-date"], $_SESSION["dispatch-date"], $_SESSION["order-id"]] ); // true/false;
+            $updateSuccessful = query("UPDATE orders SET termin_dostawy=?, data_wysłania_zamowienia=?, data_dostarczenia=NULL, status='Wysłano' WHERE id_zamowienia = ?", "", [$_POST["order-date"], $_SESSION["dispatch-date"], $_SESSION["order-id"]] ); // true/false;
         }
     }
 
@@ -60,7 +60,7 @@ $response = [];
             $updateSuccessful = false;
         } else { // valid date
             $_SESSION["delivered-date"] = $_POST["delivered-date"];
-            $updateSuccessful = query("UPDATE orders SET data_dostarczenia='%s', termin_dostawy='', data_wysłania_zamowienia='', status='Dostarczono' WHERE id_zamowienia = '%s'", "", [$_POST["delivered-date"], $_SESSION["order-id"]]); // true / false;
+            $updateSuccessful = query("UPDATE orders SET data_dostarczenia=?, termin_dostawy=NULL, data_wysłania_zamowienia=NULL, status='Dostarczono' WHERE id_zamowienia = ?", "", [$_POST["delivered-date"], $_SESSION["order-id"]]); // true / false;
         }
     }
 

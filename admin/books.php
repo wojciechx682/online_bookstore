@@ -30,7 +30,7 @@
                         <select id="change-magazine" name="change-magazine">
 
                             <?php
-                                query("SELECT mg.id_magazynu, mg.nazwa FROM warehouse AS mg", "createMagazineSelectList", "");
+                                query("SELECT mg.id_magazynu, mg.nazwa FROM warehouse AS mg", "createMagazineSelectList", []);
                                 // id_magazynu	   nazwa
                                 //      1	    magazyn nr 1
                                 //      2	    magazyn nr 2

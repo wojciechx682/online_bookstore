@@ -22,7 +22,7 @@
             // check if there is really an order with that id (post - order-id);
             $orderExists = query("SELECT zm.id_zamowienia, zm.data_zlozenia_zamowienia, kl.imie, kl.nazwisko
                                   FROM orders AS zm, customers AS kl
-                                  WHERE zm.id_klienta = kl.id_klienta AND zm.id_zamowienia = '%s'", "orderDetailsVerifyOrderExists", $_SESSION["order-id"]);
+                                  WHERE zm.id_klienta = kl.id_klienta AND zm.id_zamowienia = ?", "orderDetailsVerifyOrderExists", $_SESSION["order-id"]);
             // przestawi zmienną --> $_SESSION['order-exists'] na "true" - jeśli jest takie zamówienie (o takim id), jeśli num_rows > 0 ;
 
             if ($orderId === false || $_SESSION["order-id"] === false || empty($orderExists) || ($_SESSION["order-id"] != $_POST["order-id"])) {
@@ -96,7 +96,7 @@
                                       ks.cena, ks.rok_wydania,
                                       pl.kwota, MIN(mgk.id_magazynu) AS id_magazynu
                                FROM books AS ks, payments AS pl, order_details AS sz, orders AS zm, author AS au, warehouse_books AS mgk
-                               WHERE pl.id_zamowienia = zm.id_zamowienia AND sz.id_zamowienia = zm.id_zamowienia AND sz.id_ksiazki = ks.id_ksiazki AND ks.id_autora = au.id_autora AND ks.id_ksiazki = mgk.id_ksiazki AND zm.id_zamowienia = '%s'
+                               WHERE pl.id_zamowienia = zm.id_zamowienia AND sz.id_zamowienia = zm.id_zamowienia AND sz.id_ksiazki = ks.id_ksiazki AND ks.id_autora = au.id_autora AND ks.id_ksiazki = mgk.id_ksiazki AND zm.id_zamowienia = ?
                                GROUP BY zm.id_zamowienia, ks.tytul, au.imie, au.nazwisko, sz.ilosc, sz.id_ksiazki, ks.cena, ks.rok_wydania, pl.kwota",
                                     "getOrderDetailsAdmin", $_SESSION["order-id"]);
                         // (!) content of table;  $_SESSION["order_details_books_id"];
@@ -107,7 +107,7 @@
 
                         query("SELECT pl.kwota 
                                FROM payments AS pl, orders AS zm 
-                               WHERE pl.id_zamowienia = zm.id_zamowienia AND zm.id_zamowienia = '%s'",
+                               WHERE pl.id_zamowienia = zm.id_zamowienia AND zm.id_zamowienia = ?",
                                 "getOrderSumAdmin", $_SESSION["order-id"]);
                         // footer of table;
                         // kwota (suma) zamówienia; // "SUMA 279.3 PLN";
@@ -120,7 +120,7 @@
                                WHERE zm.id_zamowienia = pl.id_zamowienia AND 
                                      zm.id_formy_dostawy = fd.id_formy_dostawy AND
                                      pl.id_metody_platnosci = mp.id_metody_platnosci AND
-                                     zm.id_zamowienia='%s'",
+                                     zm.id_zamowienia=?",
                                "getOrderSummary", $_SESSION["order-id"]);
                         // sposób_płatności, data_platnosci, forma_dostarczenia, dodaj_komentarz;
                     ?>
@@ -135,15 +135,15 @@
 
                             <?php if(isset($_SESSION["status"]) && !empty($_SESSION["status"]) && $_SESSION["status"] === "W trakcie realizacji") : ?>
 
-                                <?php query("SELECT zm.termin_dostawy FROM orders AS zm WHERE zm.id_zamowienia='%s'", "showOrderStatusDate",  $_SESSION["order-id"]); ?>
+                                <?php query("SELECT zm.termin_dostawy FROM orders AS zm WHERE zm.id_zamowienia=?", "showOrderStatusDate",  $_SESSION["order-id"]); ?>
 
                             <?php elseif(isset($_SESSION["status"]) && ! empty($_SESSION["status"]) && $_SESSION["status"] === "Wysłano") : ?>
 
-                                <?php query("SELECT zm.termin_dostawy, zm.data_wysłania_zamowienia FROM orders AS zm WHERE zm.id_zamowienia='%s'", "showOrderStatusDate",  $_SESSION["order-id"]); ?>
+                                <?php query("SELECT zm.termin_dostawy, zm.data_wysłania_zamowienia FROM orders AS zm WHERE zm.id_zamowienia=?", "showOrderStatusDate",  $_SESSION["order-id"]); ?>
 
                             <?php elseif(isset($_SESSION["status"]) && ! empty($_SESSION["status"]) && $_SESSION["status"] === "Dostarczono") : ?>
 
-                                <?php query("SELECT zm.data_dostarczenia FROM orders AS zm WHERE zm.id_zamowienia='%s'", "showOrderStatusDate",  $_SESSION["order-id"]); ?>
+                                <?php query("SELECT zm.data_dostarczenia FROM orders AS zm WHERE zm.id_zamowienia=?", "showOrderStatusDate",  $_SESSION["order-id"]); ?>
 
                             <?php endif; ?>
 

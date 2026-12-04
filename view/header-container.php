@@ -31,7 +31,7 @@
                             Koszyk
                                 <?php
                                     if (isset($_SESSION["zalogowany"]) && $_SESSION["zalogowany"] === true) {
-                                        query("SELECT SUM(ilosc) AS suma FROM shopping_cart WHERE id_klienta='%s'", "countCartQuantity", $_SESSION["id"]);
+                                        query("SELECT SUM(ilosc) AS suma FROM shopping_cart WHERE id_klienta=?", "countCartQuantity", $_SESSION["id"]);
                                         echo "(".$_SESSION["koszyk_ilosc_ksiazek"].")";
                                     }
                                 ?>
@@ -61,7 +61,7 @@
                     Koszyk
                         <?php
                             if (isset($_SESSION['zalogowany']) && $_SESSION['zalogowany'] === true) {
-                                query("SELECT SUM(ilosc) AS suma FROM shopping_cart WHERE id_klienta='%s'", "countCartQuantity", $_SESSION['id']);
+                                query("SELECT SUM(ilosc) AS suma FROM shopping_cart WHERE id_klienta=?", "countCartQuantity", $_SESSION['id']);
                                 echo "(".$_SESSION['koszyk_ilosc_ksiazek'].")";
                             }
                         ?>
@@ -85,7 +85,7 @@
 
                             <ul id="categories-list">
                                 <?php
-                                    query("SELECT DISTINCT nazwa FROM categories ORDER BY nazwa", "getCategories", "");
+                                    query("SELECT DISTINCT nazwa FROM categories ORDER BY nazwa", "getCategories", []);
                                 ?>
                             </ul>
 
@@ -129,7 +129,7 @@
                         </span>
                             <select id="adv-search-category" name="adv-search-category">
                                 <?php
-                                    query("SELECT DISTINCT nazwa FROM categories ORDER BY nazwa", "getCategoriesAdvSearch", "");
+                                    query("SELECT DISTINCT nazwa FROM categories ORDER BY nazwa", "getCategoriesAdvSearch", []);
                                 ?>
 
                             </select>
@@ -145,7 +145,7 @@
                             </span>
                             <select id="adv-search-author" name="adv-search-author">
                                 <?php
-                                    query("SELECT DISTINCT imie, nazwisko, id_autora FROM author ORDER BY imie", "getAuthorsAdvSearch", "");
+                                    query("SELECT DISTINCT imie, nazwisko, id_autora FROM author ORDER BY imie", "getAuthorsAdvSearch", []);
                                 ?>
 
                             </select>

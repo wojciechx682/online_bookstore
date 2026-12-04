@@ -39,7 +39,7 @@
                                      ks.id_autora = au.id_autora AND    
                                      sb.id_subkategorii = ks.id_subkategorii
                                      AND sb.id_kategorii = kt.id_kategorii AND
-                                     kl.id_klienta='%s'", "getProductsFromCart", $_SESSION["id"]);
+                                     kl.id_klienta=?", "getProductsFromCart", $_SESSION["id"]);
                     ?>
 
                     <h3 id='order-sum'>

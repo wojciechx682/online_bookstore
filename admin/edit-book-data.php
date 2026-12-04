@@ -32,13 +32,13 @@ require_once "../authenticate-admin.php";
 
         $bookId = filter_var($_POST['edit-book-id'], FILTER_VALIDATE_INT);
 
-        $maxAuthorId = query("SELECT id_autora FROM author ORDER BY id_autora DESC LIMIT 1", "getAuthorId", "");
+        $maxAuthorId = query("SELECT id_autora FROM author ORDER BY id_autora DESC LIMIT 1", "getAuthorId", []);
         // get highest author-id from db; // $_SESSION["max-author-id"] => "36";
-        query("SELECT id_wydawcy FROM publishers ORDER BY id_wydawcy DESC LIMIT 1", "getPublisherId", "");
+        query("SELECT id_wydawcy FROM publishers ORDER BY id_wydawcy DESC LIMIT 1", "getPublisherId", []);
         // get highest publisher-id from db; // $_SESSION["max-publisher-id"] => "2";
-        query("SELECT id_kategorii FROM categories ORDER BY id_kategorii DESC LIMIT 1", "getCategoryId", "");
+        query("SELECT id_kategorii FROM categories ORDER BY id_kategorii DESC LIMIT 1", "getCategoryId", []);
         // get highest category-id from db; // $_SESSION["max-category-id"] => "7";
-        query("SELECT id_magazynu FROM warehouse ORDER BY id_magazynu DESC LIMIT 1", "getMagazineId", "");
+        query("SELECT id_magazynu FROM warehouse ORDER BY id_magazynu DESC LIMIT 1", "getMagazineId", []);
         // get highest magazine-id from db; // $_SESSION["max-magazine-id"] => "2";
 
         $title = filter_var($_POST['edit-book-title'], FILTER_SANITIZE_STRING);
@@ -50,7 +50,7 @@ require_once "../authenticate-admin.php";
         ]);
         // check if there is really author with that id ;
         //$_SESSION['author-exists'] = false;
-        $authorExists = query("SELECT id_autora FROM author WHERE id_autora = '%s'", "verifyAuthorExists", $author);
+        $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyAuthorExists", $author);
             // sprawdzenie, czy ten autor istnieje w bd ; check if there is any author with given POST id; jeśli num_rows > 0 -> przestawi // $_SESSION['author-exists'] -> na true ;
         $year = filter_var($_POST['edit-book-release-year'], FILTER_VALIDATE_INT, [
             'options' => [
@@ -73,7 +73,7 @@ require_once "../authenticate-admin.php";
 
         // check if there is really publisher with that id ;
             $_SESSION['publisher-exists'] = false;
-        query("SELECT id_wydawcy FROM publishers WHERE id_wydawcy = '%s'", "verifyPublisherExists", $publisher);
+        query("SELECT id_wydawcy FROM publishers WHERE id_wydawcy = ?", "verifyPublisherExists", $publisher);
 
         $desc = filter_var($_POST['edit-book-desc'], FILTER_SANITIZE_STRING);
         $cover = filter_var($_POST['edit-book-cover'], FILTER_SANITIZE_STRING);
@@ -94,7 +94,7 @@ require_once "../authenticate-admin.php";
         // check if there is really category with that id ;
         //$_SESSION['category-exists'] = false;
 
-        $categoryExists = query("SELECT id_kategorii FROM categories WHERE id_kategorii = '%s'", "verifyCategoryExists", $category);
+        $categoryExists = query("SELECT id_kategorii FROM categories WHERE id_kategorii = ?", "verifyCategoryExists", $category);
         // $_SESSION['category-exists'] = true;
 
         $subcategory = filter_var($_POST['edit-book-subcategory'], FILTER_VALIDATE_INT);
@@ -218,9 +218,14 @@ require_once "../authenticate-admin.php";
                 echo "<span class='update-failed'>Wystąpił problem z przesłaniem pliku. Spróbuj jeszcze raz</span>"; exit();
             } else {
 
-                query("UPDATE books SET tytul='%s', id_autora='%s', rok_wydania='%s', cena='%s', id_wydawcy='%s', image_url='%s', opis='%s', oprawa='%s', ilosc_stron='%s', wymiary='%s', id_subkategorii='%s' WHERE books.id_ksiazki='%s'", "updateBookData", [$title, $author, $year, $price, $publisher, $_FILES["edit-book-image"]["name"], $desc, $cover, $pages, $dims, $subcategory, $bookId]);
+                unset($_SESSION["update-book-successful"]);
 
-                query("UPDATE warehouse_books SET ilosc_dostepnych_egzemplarzy='%s' WHERE warehouse_books.id_ksiazki='%s' AND warehouse_books.id_magazynu='%s'", "updateBookData", [$quantity, $bookId, $magazine]);
+                $updateSuccessful = query("UPDATE books AS b
+                    INNER JOIN warehouse_books AS wb ON wb.id_ksiazki = b.id_ksiazki
+                    SET b.tytul=?, b.id_autora=?, b.rok_wydania=?, b.cena=?, b.id_wydawcy=?, b.image_url=?, b.opis=?, b.oprawa=?, b.ilosc_stron=?, b.wymiary=?, b.id_subkategorii=?, wb.ilosc_dostepnych_egzemplarzy=?
+                    WHERE b.id_ksiazki=? AND wb.id_magazynu=?", "", [$title, $author, $year, $price, $publisher, $_FILES["edit-book-image"]["name"], $desc, $cover, $pages, $dims, $subcategory, $quantity, $bookId, $magazine]);
+
+                $_SESSION["update-book-successful"] = $updateSuccessful === true;
 
                 // update book-quantity (in-stock) in warehouse;
 
@@ -230,7 +235,7 @@ require_once "../authenticate-admin.php";
 
                     echo "<br>216<br>";
 
-                    query("UPDATE magazyn_ksiazki SET ilosc_dostepnych_egzemplarzy='%s' WHERE magazyn_ksiazki.id_ksiazki='%s' AND magazyn_ksiazki.id_magazynu='%s'", "updateBookData", [$quantity, $bookId, $magazine]);
+                    query("UPDATE magazyn_ksiazki SET ilosc_dostepnych_egzemplarzy=? WHERE magazyn_ksiazki.id_ksiazki=? AND magazyn_ksiazki.id_magazynu=?", "updateBookData", [$quantity, $bookId, $magazine]);
 
                     echo "<br>220<br>";
 
@@ -246,7 +251,7 @@ require_once "../authenticate-admin.php";
         echo "<span class='update-failed'>Wystąpił problem. Nie udało się zaktualizować danych</span>"; exit();  // pola nie były ustawione (nie istniały) - lub były puste;
     }
 
-    if( isset($_SESSION["update-book-successful"]) && ($_SESSION["update-book-successful"] == false) ) {
+    if( isset($_SESSION["update-book-successful"]) && $_SESSION["update-book-successful"] === true ) {
         unset($_SESSION["update-book-successful"]);
         echo "<span class='archive-success'>Udało się zaktualizować dane</span>";
     } else {                                           // ture ;

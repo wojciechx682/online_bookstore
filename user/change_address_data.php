@@ -109,9 +109,9 @@
 
             $user_data = [$cityName, $street, $houseNo, $postCode, $cityCode, $_SESSION["adres_id"]]; // $_SESSION["adres_id"] - id_adresu;
 
-            // query("UPDATE klienci SET miejscowosc='%s', ulica='%s', numer_domu='%s', kod_pocztowy='%s', kod_miejscowosc='%s' WHERE id_klienta='%s'", "", $user_data);
+            // query("UPDATE klienci SET miejscowosc=?, ulica=?, numer_domu=?, kod_pocztowy=?, kod_miejscowosc=? WHERE id_klienta=?", "", $user_data);
 
-            $updateSuccessful = query("UPDATE address SET miejscowosc='%s', ulica='%s', numer_domu='%s', kod_pocztowy='%s', kod_miejscowosc='%s' WHERE adres_id='%s'", "", $user_data);
+            $updateSuccessful = query("UPDATE address SET miejscowosc=?, ulica=?, numer_domu=?, kod_pocztowy=?, kod_miejscowosc=? WHERE adres_id=?", "", $user_data);
 
             if ($updateSuccessful) { // jeśli UDAŁO się zrealizować zapytanie UPDATE - ORAZ -  zmieniło ono stan bazy (affected-rows);
 

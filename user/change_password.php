@@ -48,7 +48,8 @@ switch ($userType) {
 		$valid = true;
 
 			unset($_SESSION["password_hashed"]); // remove variable, if was set before;
-		query("SELECT haslo FROM %s WHERE %s='%s'", "verifyPassword", [$table, $column, $_SESSION["id"]]);
+		$passwordQuery = "SELECT haslo FROM " . $table . " WHERE " . $column . " = ?";
+		query($passwordQuery, "verifyPassword", [$_SESSION["id"]]);
 		// $_SESSION["password_hashed"] <-- hash - OR - null
 
 		if (isset($_SESSION["password_hashed"]) && !empty($_SESSION["password_hashed"])) {
@@ -72,7 +73,8 @@ switch ($userType) {
 
 					//$password = [$newPassword, $_SESSION["id"]];
 
-					$updateSuccessful = query("UPDATE %s SET haslo='%s' WHERE %s='%s'", "", [$table, $newPassword, $column, $_SESSION["id"]]);
+					$passwordUpdateQuery = "UPDATE " . $table . " SET haslo = ? WHERE " . $column . " = ?";
+					$updateSuccessful = query($passwordUpdateQuery, "", [$newPassword, $_SESSION["id"]]);
 
 					if ($updateSuccessful) {
 

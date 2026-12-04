@@ -23,10 +23,10 @@
 
 		unset($_SESSION["rate_exists"]);
 
-		query("SELECT id_komentarza, id_ksiazki, id_klienta, tresc FROM comments WHERE id_klienta = '%s' AND id_ksiazki = '%s'", "verifyRateExists", $comment_data);
+		query("SELECT id_komentarza, id_ksiazki, id_klienta, tresc FROM comments WHERE id_klienta = ? AND id_ksiazki = ?", "verifyRateExists", $comment_data);
 		// $_SESSION["rate_exists"] => true / NULL;
 		// sprawdzenie czy istnieje już dodana ocena w tabela rating dla tej książki - wstawiona przez tego klienta -->
-		query("SELECT id_oceny, id_ksiazki, ocena, id_klienta FROM ratings WHERE id_klienta = '%s' AND id_ksiazki = '%s'", "verifyRateExists", $comment_data); // $_SESSION["rate_exists"] => true / NULL;
+		query("SELECT id_oceny, id_ksiazki, ocena, id_klienta FROM ratings WHERE id_klienta = ? AND id_ksiazki = ?", "verifyRateExists", $comment_data); // $_SESSION["rate_exists"] => true / NULL;
 
 		if (!empty($_SESSION["rate_exists"])) {
 
@@ -37,25 +37,34 @@
 
 			$comment_data[] = $comment; // id_klienta, id_ksiazki, tresc
 
-			$commentInserted = query("INSERT INTO comments (id_komentarza, id_klienta, id_ksiazki, tresc) VALUES (NULL, '%s', '%s', '%s')", "", $comment_data); // dodanie nowego komentarza
+			$commentId = query("INSERT INTO comments (id_komentarza, id_klienta, id_ksiazki, tresc) VALUES (NULL, ?, ?, ?)", "getLastInsertId", $comment_data); // dodanie nowego komentarza
+			$commentInserted = $commentId !== false && $commentId !== null;
 
 			$comment_data[2] = $rate; // id_klienta, id_ksiazki, ocena
 
-			$rateInserted = query("INSERT INTO ratings (id_oceny, id_klienta, id_ksiazki, ocena) VALUES (NULL, '%s', '%s', '%s')", "", $comment_data);  // dodanie nowej oceny
+			$ratingId = query("INSERT INTO ratings (id_oceny, id_klienta, id_ksiazki, ocena) VALUES (NULL, ?, ?, ?)", "getLastInsertId", $comment_data);  // dodanie nowej oceny
+			$rateInserted = $ratingId !== false && $ratingId !== null;
 
-			// aktualizacja tabeli "książki" - średnia ocen -->
-			$ratingUpdated = query("UPDATE books 
-				  INNER JOIN (SELECT AVG(ratings.ocena) avg_score, ratings.id_ksiazki 
-				  FROM ratings 
-				  GROUP BY ratings.id_ksiazki) x ON x.id_ksiazki = books.id_ksiazki 
-				  SET rating = x.avg_score 
-				  WHERE books.id_ksiazki = '%s'", "", $comment_data[1]);
-
-			if ( $commentInserted && $rateInserted && $ratingUpdated ) {
+			if ($commentInserted && $rateInserted) {
+				// aktualizacja tabeli "książki" - średnia ocen -->
+				query("UPDATE books
+					  INNER JOIN (SELECT AVG(ratings.ocena) avg_score, ratings.id_ksiazki
+					  FROM ratings
+					  GROUP BY ratings.id_ksiazki) x ON x.id_ksiazki = books.id_ksiazki
+					  SET rating = x.avg_score
+					  WHERE books.id_ksiazki = ?", "", $comment_data[1]);
 
 				$_SESSION["rate-success"] = "<h3 class='data-changed'>Twoja opinia została dodana</h3>"; // afected rows !!!!
 
 			} else {
+				// Wyczyść pojedynczy zapis, jeśli drugi INSERT nie powiódł się.
+				if ($rateInserted) {
+					query("DELETE FROM ratings WHERE id_oceny = ?", "", $ratingId);
+				}
+
+				if ($commentInserted) {
+					query("DELETE FROM comments WHERE id_komentarza = ?", "", $commentId);
+				}
 
 				$_SESSION["rate-error"] = "<h3 class='data-changed'>Wystąpił błąd. Spróbuj jeszcze raz</h3>";
 			}

@@ -18,7 +18,7 @@
 
                     unset($_SESSION["email-exists"]);
 
-                query("SELECT id_klienta, imie, email FROM customers WHERE email='%s'", "resetPasswordCheckEmail", $email);
+                query("SELECT id_klienta, imie, email FROM customers WHERE email=?", "resetPasswordCheckEmail", $email);
                 // ustawi zmienną       $_SESSION["email-exists"] --> na "true", jeśli JEST taki user (email) - (jeśli zwrócono rekordy z BD -> $result);
                 //                                                        w przeciwnym razie, zmienna nie istnieje (null)
                 //                      $_SESSION["imie"]; --> (imie klienta)
@@ -29,11 +29,11 @@
 
                         unset($_SESSION["token-exists"], $_SESSION["email"], $_SESSION["exp-time"], $_SESSION["token"]);
 
-                    query("SELECT token_id, token, email, exp_time FROM password_reset_tokens WHERE email='%s'", "verifyToken", $email); // sprawdź, czy istnieje(ą) już tokeny w tabeli "password_reset_tokens" dla tego adresu e-email;
+                    query("SELECT token_id, token, email, exp_time FROM password_reset_tokens WHERE email=?", "verifyToken", $email); // sprawdź, czy istnieje(ą) już tokeny w tabeli "password_reset_tokens" dla tego adresu e-email;
 
                     if (isset($_SESSION["token-exists"]) && $_SESSION["token-exists"]) { // usuń wszystkie tokeny (jeśli istniały) z tej tabeli, dla tego klienta;
 
-                        query("DELETE FROM password_reset_tokens WHERE email='%s'", "", $email); // delete all rows with that email
+                        query("DELETE FROM password_reset_tokens WHERE email=?", "", $email); // delete all rows with that email
                             unset($_SESSION["token-exists"], $_SESSION["email"], $_SESSION["exp-time"], $_SESSION["token"]);
                     }
 
@@ -47,7 +47,7 @@
                         $exp_time = $datetime->add(new DateInterval('PT15M'))->format('Y-m-d H:i:s'); // token expiration date;
                         $data = [$token_hashed, $email, $exp_time];
 
-                        $insertSuccessful = query("INSERT INTO password_reset_tokens (token_id, token, email, exp_time) VALUES (NULL, '%s', '%s', '%s')", "", $data); // wstawienie wpisu do tabeli z tokenami (token + emaiL, exp_time);
+                        $insertSuccessful = query("INSERT INTO password_reset_tokens (token_id, token, email, exp_time) VALUES (NULL, ?, ?, ?)", "", $data); // wstawienie wpisu do tabeli z tokenami (token + emaiL, exp_time);
 
                         if ($insertSuccessful) { // udało się wstawić wiersz z tokenem do BD
 
@@ -117,7 +117,7 @@
 
                 $token_hashed = hash("sha256", $token);
 
-                query("SELECT token_id, token, email, exp_time FROM password_reset_tokens WHERE token='%s'", "verifyToken", $token_hashed);
+                query("SELECT token_id, token, email, exp_time FROM password_reset_tokens WHERE token=?", "verifyToken", $token_hashed);
 
                 // ✓ $_SESSION["token-exists"] = true; (jeśli znaleziono taki token w BD - czyli user podał poprawny token !);
                 // ✓ $_SESSION["email"] = $row["email"];  <------
@@ -164,13 +164,13 @@
                 $newPassword = password_hash($newPassword, PASSWORD_DEFAULT);
                 $data = [$newPassword, $_SESSION["email"]];
                     //unset($_SESSION["e-haslo"]);
-                $updateSuccessful = query("UPDATE customers SET haslo = '%s' WHERE email = '%s'", "", $data);
+                $updateSuccessful = query("UPDATE customers SET haslo = ? WHERE email = ?", "", $data);
 
                 if($updateSuccessful) {
 
                     $_SESSION["password-changed"] = true;
 
-                    query("DELETE FROM password_reset_tokens WHERE email='%s'", "", $_SESSION["email"]);
+                    query("DELETE FROM password_reset_tokens WHERE email=?", "", $_SESSION["email"]);
 
                     header('Location: zaloguj.php', true, 303); exit(); // redirect with HTTP 303 response code;
 

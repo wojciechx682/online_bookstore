@@ -116,13 +116,13 @@
                                 if ($_SESSION["category"] != "Wszystkie") {
                                     query("SELECT au.id_autora, au.imie, au.nazwisko, COUNT(bk.id_autora) AS ilosc_ksiazek
                                                  FROM author AS au, books AS bk, subcategories AS sb, categories AS kt
-                                                 WHERE au.id_autora = bk.id_autora AND bk.id_subkategorii = sb.id_subkategorii AND sb.id_kategorii = kt.id_kategorii AND kt.nazwa = '%s'
+                                                 WHERE au.id_autora = bk.id_autora AND bk.id_subkategorii = sb.id_subkategorii AND sb.id_kategorii = kt.id_kategorii AND kt.nazwa = ?
                                                  GROUP BY au.id_autora", "getAuthors", $_SESSION["category"]);
                                 } else {
                                     query("SELECT au.id_autora, au.imie, au.nazwisko, COUNT(bk.id_autora) AS ilosc_ksiazek
                                                  FROM author AS au, books AS bk, subcategories AS sb, categories AS kt
                                                  WHERE au.id_autora = bk.id_autora AND bk.id_subkategorii = sb.id_subkategorii AND sb.id_kategorii = kt.id_kategorii
-                                                 GROUP BY au.id_autora", "getAuthors", $_SESSION["category"]);
+                                                 GROUP BY au.id_autora", "getAuthors", []);
                                 }
                             ?>
                         </ul>
@@ -176,7 +176,7 @@
                                               categories AS kt ON sb.id_kategorii = kt.id_kategorii
                                         LEFT JOIN
                                               warehouse_books ON warehouse_books.id_ksiazki = ks.id_ksiazki
-                                        WHERE ks.tytul LIKE '%%%s%%'
+                                        WHERE ks.tytul LIKE CONCAT('%', ?, '%')
                                         GROUP BY ks.id_ksiazki", "getBooks", $searchValue);
                             }
 
@@ -203,16 +203,16 @@
                                             categories AS kt ON sb.id_kategorii = kt.id_kategorii
                                         LEFT JOIN
                                             warehouse_books ON warehouse_books.id_ksiazki = ks.id_ksiazki
-                                        WHERE ks.tytul LIKE '%%%s%%'";
+                                        WHERE ks.tytul LIKE CONCAT('%', ?, '%')";
 
                                 if ($_SESSION["category"] !== "Wszystkie") {
 
                                     $where = [];
-                                    $where[] = " AND kt.nazwa LIKE '%%%s%%'";
+                                    $where[] = " AND kt.nazwa LIKE CONCAT('%', ?, '%')";
                                     $values[] = $_SESSION["category"];
 
                                     if (isset($_SESSION["subcategory"])) {
-                                        $where[] = " AND sb.nazwa LIKE '%%%s%%'";
+                                        $where[] = " AND sb.nazwa LIKE CONCAT('%', ?, '%')";
                                         $values[] = $_SESSION['subcategory'];
                                     }
                                 }
@@ -229,7 +229,7 @@
 
                             elseif (isset($_SESSION["adv-search-query"])) {
 
-                                query($_SESSION["adv-search-query"], "getBooks", $_SESSION["adv-search-values"]);
+                                query($_SESSION["adv-search-query"], "getBooks", $_SESSION["adv-search-values"] ?? []);
 
                                 unset($_SESSION["adv-search-query"], $_SESSION["adv-search-values"], $_SESSION["adv-search-title"], $_SESSION["adv-search-category"], $_SESSION["adv-search-author"], $_SESSION["year-min"], $_SESSION["year-max"]);
                             }

@@ -43,6 +43,8 @@
 
         $orderSum = isset($_SESSION["nowa-suma"]) ? $_SESSION["nowa-suma"] : $_SESSION["suma_zamowienia"]; // suma zamówienia;
 
+        unset($_SESSION["last_order_id"], $_SESSION["employee_id"]);
+
         // get employee with the fewest orders assigned -->
         query("SELECT pr.id_pracownika, 
                       COUNT(zm.id_zamowienia) as liczba_zamowien 
@@ -50,30 +52,58 @@
                LEFT JOIN orders zm ON pr.id_pracownika = zm.id_pracownika 
                GROUP BY pr.id_pracownika 
                ORDER BY liczba_zamowien ASC 
-               LIMIT 1", "getEmployeeId", ""); // $_SESSION["employee_id"] --> 4;
+               LIMIT 1", "getEmployeeId", []); // $_SESSION["employee_id"] --> 4;
+
+        if (empty($_SESSION["employee_id"])) {
+            $_SESSION["order-error"] = "Nie udało się przypisać zamówienia do pracownika. Spróbuj ponownie.";
+            header('Location: submit_order.php', true, 303);
+            exit();
+        }
 
         // zamówienie zostanie przypisane do pracownika, który aktualnie posiada najmniej zamówień przypisanych do niego;
 
         $order = [$_SESSION["id"], $orderDate, $expDeliveryDate, $dispatchDate, $deliveryDate, $_SESSION["delivery-types"][$deliveryType]["id"], $orderStatus, NULL, $_SESSION["employee_id"]];
         // order data informations;
 
-        query("INSERT INTO orders VALUES (NULL, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s')", "getLastOrderId", $order);
+        $orderId = query("INSERT INTO orders VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)", "getLastOrderId", $order);
         // add new order - inserts data into the "orders" table,
         // gets the ID of the newly added order (row) -->
         // $_SESSION["last_order_id"]
 
-        $payment = [$_SESSION["last_order_id"], $paymentDate, $orderSum, $_SESSION["payment-methods"][$paymentMethod]["id"]];
+        if (!$orderId) {
+            unset($_SESSION["last_order_id"]);
+            $_SESSION["order-error"] = "Nie udało się zapisać zamówienia. Sprawdź dane i spróbuj ponownie.";
+            header('Location: submit_order.php', true, 303);
+            exit();
+        }
 
-        query("INSERT INTO payments VALUES (NULL, '%s', '%s', '%s', '%s')", "", $payment);
+        $payment = [$orderId, $paymentDate, $orderSum, $_SESSION["payment-methods"][$paymentMethod]["id"]];
 
-        query("SELECT id_klienta, id_ksiazki, ilosc 
-               FROM shopping_cart 
-               WHERE id_klienta='%s'", "insertOrderDetails", $_SESSION["id"]); // aktualizacja tabeli "szczegóły zamówienia"
+        $paymentInserted = query("INSERT INTO payments VALUES (NULL, ?, ?, ?, ?)", "", $payment);
+
+        if (!$paymentInserted) {
+            query("DELETE FROM orders WHERE id_zamowienia=?", "", $orderId);
+            unset($_SESSION["last_order_id"]);
+            $_SESSION["order-error"] = "Nie udało się zapisać płatności. Zamówienie nie zostało zapisane.";
+            header('Location: submit_order.php', true, 303);
+            exit();
+        }
+
+        $orderDetailsInserted = query("SELECT id_klienta, id_ksiazki, ilosc
+               FROM shopping_cart
+               WHERE id_klienta=?", "insertOrderDetails", $_SESSION["id"]); // aktualizacja tabeli "szczegóły zamówienia"
+
+        if ($orderDetailsInserted !== true) {
+            query("DELETE FROM orders WHERE id_zamowienia=?", "", $orderId);
+            unset($_SESSION["last_order_id"]);
+            $_SESSION["order-error"] = "Nie udało się zapisać pozycji zamówienia. Zamówienie nie zostało zapisane.";
+            header('Location: submit_order.php', true, 303);
+            exit();
+        }
 
         // zmniejszenie stanów magazynowych o ilość egzemplarzy -->
 
-
-
+        unset($_SESSION["last_order_id"]);
         header('Location: order-summary.php', true, 303); exit();
 
     } else {

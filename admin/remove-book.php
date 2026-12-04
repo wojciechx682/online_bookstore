@@ -10,9 +10,9 @@
             exit();
     }
 
-    query("DELETE FROM books WHERE books.id_ksiazki='%s'", "", [$bookId]);
+    query("DELETE FROM books WHERE books.id_ksiazki=?", "", [$bookId]);
 
-    query("DELETE FROM warehouse_books WHERE warehouse_books.id_ksiazki='%s' AND warehouse_books.id_magazynu='%s'", "", [$bookId, $_SESSION["warehouseId"]]);
+    query("DELETE FROM warehouse_books WHERE warehouse_books.id_ksiazki=? AND warehouse_books.id_magazynu=?", "", [$bookId, $_SESSION["warehouseId"]]);
 
     header('Location: books.php');
 

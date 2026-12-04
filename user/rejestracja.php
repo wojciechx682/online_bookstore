@@ -357,10 +357,10 @@
         */
 
 		// Sprawdzenie czy taki user (email) istnieje już w bazie;
-		query("SELECT id_klienta FROM customers WHERE email='%s'", "registerVerifyEmail", $email_sanitized);
+		query("SELECT id_klienta FROM customers WHERE email=?", "registerVerifyEmail", $email_sanitized);
             // przestawi mi zmienną $_SESSION["valid"] na false,  jeśli istnieje już taki email (tzn jeśli ZWRÓCI rekordy -> $result);    tzn że taki klient już jest;
         // jeśli pracownik posiada taki email ->
-        query("SELECT id_pracownika  FROM employees WHERE email='%s'", "registerVerifyEmail", $email_sanitized);
+        query("SELECT id_pracownika  FROM employees WHERE email=?", "registerVerifyEmail", $email_sanitized);
             // przestawi mi zmienną $_SESSION["valid"] na false,  jeśli istnieje już taki email (tzn jeśli ZWRÓCI rekordy -> $result);
 
 
@@ -369,21 +369,20 @@
             $address = [$miejscowosc, $ulica, $numer_domu, $kod_pocztowy, $kod_miejscowosc];
             // należy pobrać id ostatnio wstawionego wiersza w tabeli klienci !
 
-            query("INSERT INTO address (adres_id, miejscowosc, ulica, numer_domu, kod_pocztowy, kod_miejscowosc) VALUES (NULL, '%s', '%s', '%s', '%s', '%s')", "register", $address);
+            unset($_SESSION["udanarejestracja"], $_SESSION["last_adres_id"]);
+            $addressId = query("INSERT INTO address (adres_id, miejscowosc, ulica, numer_domu, kod_pocztowy, kod_miejscowosc) VALUES (NULL, ?, ?, ?, ?, ?)", "register", $address);
             // funkcja "register" --> $_SESSION["udanarejestracja"] = true,
             //                        $_SESSION["last_adres_id"] - pobiera ID ostatnio wstawioneo adresu (wiersza) - z właściwości obiektu "$polaczenie";
 
             //exit();
 
-            if( isset($_SESSION["udanarejestracja"]) && // jeśli udało się wstawić wiersz do tabeli "adres";
-                      $_SESSION["udanarejestracja"] &&
-                isset($_SESSION["last_adres_id"]) ) {
+            if ($addressId !== false && $addressId !== null && $addressId !== "0") {
 
-                $user = [$imie, $nazwisko, $email, $telefon, $haslo_hash, $_SESSION["last_adres_id"]];
+                $user = [$imie, $nazwisko, $email, $telefon, $haslo_hash, $addressId];
 
-                // query("INSERT INTO klienci (id_klienta, imie, nazwisko, email, miejscowosc, ulica, numer_domu, kod_pocztowy, kod_miejscowosc, telefon, wojewodztwo, kraj, PESEL, data_urodzenia, login, haslo) VALUES (NULL, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s')", "register", $user);  // add new user to database;
+                // query("INSERT INTO klienci (id_klienta, imie, nazwisko, email, miejscowosc, ulica, numer_domu, kod_pocztowy, kod_miejscowosc, telefon, wojewodztwo, kraj, PESEL, data_urodzenia, login, haslo) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", "register", $user);  // add new user to database;
 
-                $insertSuccessful = query("INSERT INTO customers (id_klienta, imie, nazwisko, email, telefon, haslo, adres_id) VALUES (NULL, '%s', '%s', '%s', '%s', '%s', '%s')", "", $user);
+                $insertSuccessful = query("INSERT INTO customers (id_klienta, imie, nazwisko, email, telefon, haslo, adres_id) VALUES (NULL, ?, ?, ?, ?, ?, ?)", "", $user);
                 // add new user to database;
 
                 if ($insertSuccessful) {
@@ -394,12 +393,17 @@
 
                 } else { // nie udało się dodać usera
 
-                    query("DELETE FROM address WHERE adres_id = '%s'", "", $_SESSION["last_adres_id"]);
+                    $addressDeleted = query("DELETE FROM address WHERE adres_id = ?", "", $addressId);
                         unset($_SESSION["udanarejestracja"], $_SESSION["last_adres_id"]);
                             $_SESSION["register-error"] = true;
+
+                    if ($addressDeleted !== true) {
+                        $_SESSION["register-error"] = true;
+                    }
                 }
             } else { // nie udało się wstawić wierszy do tabeli "adres" ;
 
+                unset($_SESSION["udanarejestracja"], $_SESSION["last_adres_id"]);
                 $_SESSION["register-error"] = true;
             }
         }

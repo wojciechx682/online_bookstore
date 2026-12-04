@@ -41,7 +41,7 @@
                 <div class="categories-hr"></div>
 
                 <?php
-                    query("SELECT kt.id_kategorii, kt.nazwa FROM categories AS kt", "getCategoriesAdmin", "");
+                    query("SELECT kt.id_kategorii, kt.nazwa FROM categories AS kt", "getCategoriesAdmin", []);
                 ?>
 
             </div>

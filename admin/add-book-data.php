@@ -20,15 +20,15 @@
     ) {
         // all required fields are SET and NOT EMPTY;   perform the necessary actions or validations here; // for example, add the book data in the database;
         // back-end validation;
-        $maxAuthorId = query("SELECT id_autora FROM author ORDER BY id_autora DESC LIMIT 1", "getAuthorId", ""); // get highest author-id from db;
+        $maxAuthorId = query("SELECT id_autora FROM author ORDER BY id_autora DESC LIMIT 1", "getAuthorId", []); // get highest author-id from db;
 
-        query("SELECT id_wydawcy FROM publishers ORDER BY id_wydawcy DESC LIMIT 1", "getPublisherId", ""); // get highest publisher-id from db;
+        query("SELECT id_wydawcy FROM publishers ORDER BY id_wydawcy DESC LIMIT 1", "getPublisherId", []); // get highest publisher-id from db;
         // $_SESSION["max-publisher-id"] => "5";
 
-        query("SELECT id_kategorii FROM categories ORDER BY id_kategorii DESC LIMIT 1", "getCategoryId", ""); // get highest category-id from db;
+        query("SELECT id_kategorii FROM categories ORDER BY id_kategorii DESC LIMIT 1", "getCategoryId", []); // get highest category-id from db;
         // $_SESSION["max-category-id"] => "7";
 
-        query("SELECT id_magazynu FROM warehouse ORDER BY id_magazynu DESC LIMIT 1", "getMagazineId", ""); // get highest magazine-id from db;
+        query("SELECT id_magazynu FROM warehouse ORDER BY id_magazynu DESC LIMIT 1", "getMagazineId", []); // get highest magazine-id from db;
         // $_SESSION["max-magazine-id"] => "2";
 
         $title = filter_var($_POST['add-book-title'], FILTER_SANITIZE_STRING);
@@ -41,7 +41,7 @@
         ]);
         // check if there is really author with that id ;
 
-        $authorExists = query("SELECT id_autora FROM author WHERE id_autora = '%s'", "verifyAuthorExists", $author);
+        $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyAuthorExists", $author);
         // sprawdzenie, czy ten autor istnieje w bd; check if there is any author with given POST id; jeśli num_rows > 0 -> zwróci true;
 
         $year = filter_var($_POST['add-book-release-year'], FILTER_VALIDATE_INT, [
@@ -67,7 +67,7 @@
 
         // check if there is really publisher with that id ;
         $_SESSION['publisher-exists'] = false;
-        query("SELECT id_wydawcy FROM publishers WHERE id_wydawcy = '%s'", "verifyPublisherExists", $publisher);
+        query("SELECT id_wydawcy FROM publishers WHERE id_wydawcy = ?", "verifyPublisherExists", $publisher);
 
         $desc = filter_var($_POST['add-book-desc'], FILTER_SANITIZE_STRING);
 
@@ -90,7 +90,7 @@
         ]);
 
         // check if there is really category with that id ;
-        $categoryExists = query("SELECT id_kategorii FROM categories WHERE id_kategorii = '%s'", "verifyCategoryExists", $category);
+        $categoryExists = query("SELECT id_kategorii FROM categories WHERE id_kategorii = ?", "verifyCategoryExists", $category);
 
         $subcategory = filter_var($_POST['add-book-subcategory'], FILTER_VALIDATE_INT);
 
@@ -103,7 +103,7 @@
 
         // check if there is really warehouse with that id ;
         $_SESSION['warehouse-exists'] = false;
-        query("SELECT id_magazynu FROM warehouse WHERE id_magazynu = '%s'", "verifyWarehouseExists", $magazine);
+        query("SELECT id_magazynu FROM warehouse WHERE id_magazynu = ?", "verifyWarehouseExists", $magazine);
 
         $quantity = filter_var($_POST['add-book-quantity'], FILTER_VALIDATE_INT, [
             'options' => [
@@ -193,10 +193,31 @@
                 echo "<span class='update-failed'>Wystąpił problem z przesłaniem pliku. Spróbuj jeszcze raz</span>"; exit();
             } else {
                 $bookData = [$author, $title, $price, $year, $desc, ucfirst($cover), $publisher, $_FILES["add-book-image"]["name"], $pages, $dims, "nowa", $subcategory];
-                query("INSERT INTO books (id_ksiazki, id_autora, tytul, cena, rok_wydania, opis, oprawa, id_wydawcy, image_url, ilosc_stron, wymiary, stan, id_subkategorii) VALUES (NULL, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s')", "get_last_book_id", $bookData);
-                // $_SESSION["last-book-id"];
-                $warehouse = [$magazine, $_SESSION["last-book-id"], $quantity];
-                query("INSERT INTO warehouse_books (id_magazynu, id_ksiazki, ilosc_dostepnych_egzemplarzy) VALUES ('%s', '%s', '%s')", "addBookIntoWarehouse", $warehouse);
+                unset($_SESSION["last-book-id"], $_SESSION["add-book-successful"]);
+
+                $bookId = query("INSERT INTO books (id_ksiazki, id_autora, tytul, cena, rok_wydania, opis, oprawa, id_wydawcy, image_url, ilosc_stron, wymiary, stan, id_subkategorii) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", "get_last_book_id", $bookData);
+
+                if ($bookId === false || $bookId === null || $bookId === "0") {
+                    unset($_SESSION["last-book-id"], $_SESSION["add-book-successful"]);
+                    echo "<span class='update-failed'>Nie udało się dodać książki</span>";
+                    exit();
+                }
+
+                $warehouse = [$magazine, $bookId, $quantity];
+                $warehouseInserted = query("INSERT INTO warehouse_books (id_magazynu, id_ksiazki, ilosc_dostepnych_egzemplarzy) VALUES (?, ?, ?)", "addBookIntoWarehouse", $warehouse);
+
+                if ($warehouseInserted !== true) {
+                    $bookDeleted = query("DELETE FROM books WHERE id_ksiazki = ?", "", $bookId);
+                    unset($_SESSION["last-book-id"], $_SESSION["add-book-successful"]);
+
+                    if ($bookDeleted === true) {
+                        echo "<span class='update-failed'>Nie udało się zapisać stanu magazynowego. Dodanie książki zostało wycofane.</span>";
+                    } else {
+                        echo "<span class='update-failed'>Nie udało się zapisać stanu magazynowego ani wycofać dodania książki. Sprawdź dane książki i magazynu.</span>";
+                    }
+
+                    exit();
+                }
                 // $_SESSION["add-book-successful"];
             }
 

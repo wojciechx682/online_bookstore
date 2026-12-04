@@ -39,9 +39,9 @@
 
         query(
             "UPDATE shopping_cart
-             SET ilosc = '%s'
-             WHERE id_klienta = '%s'
-               AND id_ksiazki = '%s'",
+             SET ilosc = ?
+             WHERE id_klienta = ?
+               AND id_ksiazki = ?",
             "",
             [$bookAmount, $_SESSION['id'], $bookId]
         );
@@ -49,7 +49,7 @@
         query(
             "SELECT SUM(ilosc) AS suma
              FROM shopping_cart
-             WHERE id_klienta = '%s'",
+             WHERE id_klienta = ?",
             "countCartQuantity",
             $_SESSION['id']
         );
@@ -59,7 +59,7 @@
              FROM customers kl
              JOIN shopping_cart ko ON kl.id_klienta = ko.id_klienta
              JOIN books ks ON ko.id_ksiazki = ks.id_ksiazki
-             WHERE kl.id_klienta = '%s'
+             WHERE kl.id_klienta = ?
              GROUP BY kl.id_klienta",
             "countCartSum",
             $_SESSION['id']

@@ -33,7 +33,7 @@
                                        kl.imie, kl.nazwisko,
                                        pl.kwota, mp.nazwa AS metoda_platnosci
                                 FROM orders AS zm, customers AS kl, payments AS pl, payment_methods AS mp
-                                WHERE zm.id_zamowienia = pl.id_zamowienia AND pl.id_metody_platnosci = mp.id_metody_platnosci AND zm.id_klienta = kl.id_klienta AND zm.id_pracownika = '%s'", "getAllOrders", $_SESSION["id"]);
+                                WHERE zm.id_zamowienia = pl.id_zamowienia AND pl.id_metody_platnosci = mp.id_metody_platnosci AND zm.id_klienta = kl.id_klienta AND zm.id_pracownika = ?", "getAllOrders", $_SESSION["id"]);
                         // content of the table;
                         // wszystkie zamówienia złożone przez klientów - (przypisane do zalogowanego PRACOWNIKA);
                             // ..\template\admin\orders.php

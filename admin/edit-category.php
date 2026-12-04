@@ -8,7 +8,7 @@
 
     // check if that category exists (id);
         //unset($_SESSION["category-exists"]);
-    $categoryExists = query("SELECT kt.nazwa FROM categories AS kt WHERE kt.id_kategorii = '%s' AND kt.nazwa = '%s'", "verifyCategoryExists", [$categoryId, $categoryName]); // $_SESSION["category-exists"] --> true / null;
+    $categoryExists = query("SELECT kt.nazwa FROM categories AS kt WHERE kt.id_kategorii = ? AND kt.nazwa = ?", "verifyCategoryExists", [$categoryId, $categoryName]); // $_SESSION["category-exists"] --> true / null;
 
     if (empty($categoryId) || empty($categoryExists)) {
 

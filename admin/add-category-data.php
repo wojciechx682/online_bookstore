@@ -15,7 +15,7 @@
 
         } else { // all values are valid; - fields PASSED validation;
 
-            $updateSuccessful = query("INSERT INTO categories (id_kategorii, nazwa) VALUES (NULL, '%s')", "", [$categoryName]);
+            $updateSuccessful = query("INSERT INTO categories (id_kategorii, nazwa) VALUES (NULL, ?)", "", [$categoryName]);
 
             if($updateSuccessful) {
 

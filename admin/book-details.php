@@ -21,7 +21,7 @@
             unset($_SESSION["book_exists"]);
 
             // check if there is really an order with that id (post - order-id);
-            $bookExists = query("SELECT id_ksiazki FROM books WHERE id_ksiazki = '%s'", "verifyBookExists", $_SESSION["book-id"]);
+            $bookExists = query("SELECT id_ksiazki FROM books WHERE id_ksiazki = ?", "verifyBookExists", $_SESSION["book-id"]);
             // sprawdzenie, czy ta książka istnieje w bd ; check if there is any book with given POST id; jeśli num_rows > 0    -> zwróci true;
 
             if ($bookId === false || $warehouseId === false || $_SESSION["book-id"] === false || $_SESSION["warehouse-id"] === false || empty($bookExists) || ($_SESSION["book-id"] != $_POST["book-id"]) || ($_SESSION["warehouse-id"] != $_POST["warehouse-id"])) {
@@ -87,9 +87,9 @@
                     query("SELECT ks.tytul, ks.cena, ks.rok_wydania, au.imie, au.nazwisko, wd.nazwa_wydawcy, ks.opis, ks.wymiary, ks.ilosc_stron, 
                                         ks.oprawa, ks.stan, ks.rating AS srednia_ocen, ks.image_url,
                                 (SELECT COUNT(*) FROM ratings WHERE ratings.id_ksiazki = ks.id_ksiazki) AS liczba_ocen, 
-                                (SELECT COUNT(*) FROM shopping_cart WHERE id_ksiazki='%s' GROUP BY id_ksiazki) AS liczba_klientow_posiadajacych_w_koszyku,
-                                (SELECT SUM(ilosc) FROM order_details WHERE id_ksiazki='%s' GROUP BY id_ksiazki) AS liczba_sprzedanych_egzemplarzy,						  
-                                (SELECT COUNT(*) FROM order_details, books WHERE order_details.id_ksiazki = books.id_ksiazki AND books.id_ksiazki='%s'
+                                (SELECT COUNT(*) FROM shopping_cart WHERE id_ksiazki=? GROUP BY id_ksiazki) AS liczba_klientow_posiadajacych_w_koszyku,
+                                (SELECT SUM(ilosc) FROM order_details WHERE id_ksiazki=? GROUP BY id_ksiazki) AS liczba_sprzedanych_egzemplarzy,
+                                (SELECT COUNT(*) FROM order_details, books WHERE order_details.id_ksiazki = books.id_ksiazki AND books.id_ksiazki=?
                                 GROUP BY order_details.id_ksiazki) AS ilosc_zamowien_w_ktorych_wystapila, 
                                 kat.nazwa AS nazwa_kategorii, sub.nazwa AS nazwa_subkategorii, magks.ilosc_dostepnych_egzemplarzy, mag.nazwa AS nazwa_magazynu, mag.kraj, mag.wojewodztwo, mag.miejscowosc, mag.ulica, mag.numer_ulicy, mag.kod_pocztowy, mag.kod_miejscowosc
                                     FROM books AS ks
@@ -99,7 +99,7 @@
                                     JOIN categories AS kat ON sub.id_kategorii = kat.id_kategorii
                                     JOIN warehouse_books AS magks ON ks.id_ksiazki = magks.id_ksiazki
                                     JOIN warehouse AS mag ON magks.id_magazynu = mag.id_magazynu
-                                    WHERE ks.id_ksiazki = '%s' AND magks.id_magazynu = '%s'","get_book_details", [$_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["warehouse-id"]]);
+                                    WHERE ks.id_ksiazki = ? AND magks.id_magazynu = ?","get_book_details", [$_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["warehouse-id"]]);
                         // dane szczegółowe książki i informacje o jej dostępności w magazynie;
                         // szczeółowe informacje o książce;
                         // "różne informacje związane z określoną książką i jej dostępnością w magazynie"
@@ -137,9 +137,9 @@
                         query("SELECT ks.tytul, ks.id_ksiazki, ks.cena, ks.rok_wydania, au.imie, au.nazwisko, wd.nazwa_wydawcy, ks.opis, ks.wymiary, ks.ilosc_stron,
                                        ks.oprawa, ks.stan, ks.rating AS srednia_ocen, ks.image_url,
                                        (SELECT COUNT(*) FROM ratings WHERE ratings.id_ksiazki = ks.id_ksiazki) AS liczba_ocen,
-                                       (SELECT COUNT(*) FROM shopping_cart WHERE id_ksiazki='%s' GROUP BY id_ksiazki) AS liczba_klientow_posiadajacych_w_koszyku,
-                                       (SELECT SUM(ilosc) FROM order_details WHERE id_ksiazki='%s' GROUP BY id_ksiazki) AS liczba_sprzedanych_egzemplarzy,
-                                       (SELECT COUNT(*) FROM order_details, books WHERE order_details.id_ksiazki = books.id_ksiazki AND books.id_ksiazki='%s'
+                                       (SELECT COUNT(*) FROM shopping_cart WHERE id_ksiazki=? GROUP BY id_ksiazki) AS liczba_klientow_posiadajacych_w_koszyku,
+                                       (SELECT SUM(ilosc) FROM order_details WHERE id_ksiazki=? GROUP BY id_ksiazki) AS liczba_sprzedanych_egzemplarzy,
+                                       (SELECT COUNT(*) FROM order_details, books WHERE order_details.id_ksiazki = books.id_ksiazki AND books.id_ksiazki=?
                                         GROUP BY order_details.id_ksiazki) AS ilosc_zamowien_w_ktorych_wystapila,
                                        kat.nazwa AS nazwa_kategorii, sub.nazwa AS nazwa_subkategorii, magks.ilosc_dostepnych_egzemplarzy, mag.nazwa, mag.id_magazynu AS nazwa_magazynu, mag.kraj, mag.wojewodztwo, mag.miejscowosc, mag.ulica, mag.numer_ulicy, mag.kod_pocztowy, mag.kod_miejscowosc
                                 FROM books AS ks
@@ -149,7 +149,7 @@
                                          JOIN categories AS kat ON sub.id_kategorii = kat.id_kategorii
                                          JOIN warehouse_books AS magks ON ks.id_ksiazki = magks.id_ksiazki
                                          JOIN warehouse AS mag ON magks.id_magazynu = mag.id_magazynu
-                                WHERE ks.id_ksiazki = '%s' LIMIT 1", "get_book_details",  [$_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["book-id"]]);
+                                WHERE ks.id_ksiazki = ? LIMIT 1", "get_book_details",  [$_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["book-id"], $_SESSION["book-id"]]);
 
                     ?>
 

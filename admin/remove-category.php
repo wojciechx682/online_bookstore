@@ -9,7 +9,7 @@
             exit();
     }
 
-    query("DELETE FROM categories WHERE categories.id_kategorii='%s'", "", [$categoryId]);
+    query("DELETE FROM categories WHERE categories.id_kategorii=?", "", [$categoryId]);
 
     header('Location: categories.php');
 ?>

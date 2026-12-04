@@ -57,11 +57,11 @@
                                      ks.id_autora = au.id_autora AND    
                                      sb.id_subkategorii = ks.id_subkategorii
                                      AND sb.id_kategorii = kt.id_kategorii AND
-                                     kl.id_klienta='%s'", "getProductsFromCart", $_SESSION["id"]);
+                                     kl.id_klienta=?", "getProductsFromCart", $_SESSION["id"]);
 
-                        query("SELECT fd.id_formy_dostawy AS id, fd.nazwa, fd.cena FROM delivery_methods AS fd", "getDeliveryTypes", "");
+                        query("SELECT fd.id_formy_dostawy AS id, fd.nazwa, fd.cena FROM delivery_methods AS fd", "getDeliveryTypes", []);
 
-                        query("SELECT mp.id_metody_platnosci AS id, mp.nazwa, mp.oplata FROM payment_methods AS mp", "getPaymentMethods", "");
+                        query("SELECT mp.id_metody_platnosci AS id, mp.nazwa, mp.oplata FROM payment_methods AS mp", "getPaymentMethods", []);
 
                     ?>
 
