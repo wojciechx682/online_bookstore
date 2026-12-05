@@ -268,22 +268,7 @@ use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\SMTP;
 
     function getAuthors($result) {
-        // get_authors // \user\index.php - left <nav>
-        // tworzy elementy listy <li> - w których kazdy wyświetli imie i nazwisko autora;
-
-        // funkcja "get_authors" wykona się tylko, jeśli $result zawiera rekordy - czyli jeśli istnieje conajmniej jeden autor !
-
-        echo '<li>
-                <label>
-                    <input type="checkbox" name="author-checkbox" class="author-checkbox" id="all-authors">Wszyscy
-                </label>
-            </li>';
-
-        $author = file_get_contents("../template/content-authors.php"); // load the content from the external template file into string
-
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {   // replace fields in $author string to author data from $result, display result content as HTML
-            echo sprintf($author, $row['id_autora'], $row["imie"], $row["nazwisko"], $row["imie"], $row["nazwisko"], $row["ilosc_ksiazek"]);
-        }
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function getAuthorsAdvSearch($result) {

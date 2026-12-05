@@ -114,15 +114,23 @@
                                 //query("SELECT DISTINCT imie, nazwisko, id_autora FROM author ORDER BY imie", "getAuthors", "");
 
                                 if ($_SESSION["category"] != "Wszystkie") {
-                                    query("SELECT au.id_autora, au.imie, au.nazwisko, COUNT(bk.id_autora) AS ilosc_ksiazek
+                                    $authors = query("SELECT au.id_autora, au.imie, au.nazwisko, COUNT(bk.id_autora) AS ilosc_ksiazek
                                                  FROM author AS au, books AS bk, subcategories AS sb, categories AS kt
                                                  WHERE au.id_autora = bk.id_autora AND bk.id_subkategorii = sb.id_subkategorii AND sb.id_kategorii = kt.id_kategorii AND kt.nazwa = ?
                                                  GROUP BY au.id_autora", "getAuthors", $_SESSION["category"]);
                                 } else {
-                                    query("SELECT au.id_autora, au.imie, au.nazwisko, COUNT(bk.id_autora) AS ilosc_ksiazek
+                                    $authors = query("SELECT au.id_autora, au.imie, au.nazwisko, COUNT(bk.id_autora) AS ilosc_ksiazek
                                                  FROM author AS au, books AS bk, subcategories AS sb, categories AS kt
                                                  WHERE au.id_autora = bk.id_autora AND bk.id_subkategorii = sb.id_subkategorii AND sb.id_kategorii = kt.id_kategorii
                                                  GROUP BY au.id_autora", "getAuthors", []);
+                                }
+
+                                echo '<li><label><input type="checkbox" name="author-checkbox" class="author-checkbox" id="all-authors">Wszyscy</label></li>';
+                                if (is_array($authors)) {
+                                    $authorTemplate = file_get_contents("../template/content-authors.php");
+                                    foreach ($authors as $author) {
+                                        echo sprintf($authorTemplate, $author["id_autora"], $author["imie"], $author["nazwisko"], $author["imie"], $author["nazwisko"], $author["ilosc_ksiazek"]);
+                                    }
                                 }
                             ?>
                         </ul>
