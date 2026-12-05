@@ -339,18 +339,7 @@ use PHPMailer\PHPMailer\SMTP;
     }
 
 	function getBooks($result) {
-        // get_books - content -> wyświetla wszystkie książki
-        // funkcja wykona się, tylko jeśli $result zawiera conajmniej jeden rekord;
-        $i = 0;
-
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
-
-            $book = file_get_contents("../template/content-books.php"); // load the content from the external template file into string
-            $row["ilosc_egzemplarzy"] = ($row["ilosc_egzemplarzy"] === null) ? 'niedostępna' : ($row["ilosc_egzemplarzy"] > 0 ? 'dostępna' : 'niedostępna');
-            $button = ($row["ilosc_egzemplarzy"] === 'dostępna') ? '' : 'disabled'; // "Dodaj do koszyka" - <button> ;
-            echo sprintf($book, $i, $row["id_ksiazki"], $row["image_url"], $row["tytul"], $row["tytul"], $row["id_ksiazki"], $row["tytul"], $row["tytul"], $row["cena"], $row["rok_wydania"], $row["imie"], $row["nazwisko"], $row["ilosc_egzemplarzy"],$row["id_ksiazki"], $button); // replace fields in $book string to book data from $result, display result content as HTML
-            $i++;
-        }
+		return $result->fetchAll(PDO::FETCH_ASSOC);
 	}
 
     function updateBookRates($result) {
@@ -1872,7 +1861,7 @@ use PHPMailer\PHPMailer\SMTP;
 
             // dodanie statusu - "dostępna / niedostępna" -->
 
-            query("SELECT
+            return query("SELECT
                             ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.rating, 
                             kt.nazwa, sb.id_kategorii, 
                             au.imie, au.nazwisko,
@@ -1899,7 +1888,7 @@ use PHPMailer\PHPMailer\SMTP;
 
             // dodanie statusu - "dostępna / niedostępna" -->
 
-            query("SELECT
+            return query("SELECT
                             ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.rating, 
                             kt.nazwa, sb.id_kategorii, 
                             au.imie, au.nazwisko,
@@ -1926,7 +1915,7 @@ use PHPMailer\PHPMailer\SMTP;
     {
         // dodanie statusu - "dostępna / niedostępna" -->
 
-        query("SELECT
+        return query("SELECT
                         ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.rating, 
                         kt.nazwa, sb.id_kategorii, 
                         au.imie, au.nazwisko,
@@ -2069,11 +2058,12 @@ function query($query, $fun, $values) {
         $stmt->execute($values);
 
         if ($stmt->columnCount() > 0) { // SELECT
-            if ($stmt->rowCount() > 0) {
-                return $fun($stmt);
-            } else {
-                return null;
-            }
+            // if ($stmt->rowCount() > 0) {
+            //     return $fun($stmt);
+            // } else {
+            //     return null;
+            // }
+            return $fun ? $fun($stmt) : $stmt->fetchAll(PDO::FETCH_ASSOC);
         } else { // INSERT, UPDATE, DELETE
             if ($stmt->rowCount() > 0) {
                 return $fun ? $fun($connection) : true;
@@ -2093,252 +2083,4 @@ function query($query, $fun, $values) {
     }
 }
 
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// backup
-
-/*function query($query, $fun, $value)
-{
-    // obsługa błędów,
-    // bezpieczeństwo - SQL injection
-
-    require "connect.php";
-    mysqli_report(MYSQLI_REPORT_STRICT);
-
-    try
-    {
-        $polaczenie = new mysqli($host, $db_user, $db_password, $db_name);
-
-        if($polaczenie->connect_errno) {
-
-            throw new Exception(mysqli_connect_errno());
-        }
-        else { // udane połączenie
-
-
-
-
-
-            if(gettype($value) !== "array") { // jeśli to nie jest tablica
-
-                $value = [$value];            // zrób z niej tablicę
-            }
-            //if (!is_array($value)) {
-            //	$values = [$values];
-            //}
-            for($i = 0; $i < count($value); $i++) { // sanitization;
-
-                $value[$i] = mysqli_real_escape_string($polaczenie, $value[$i]);
-            }
-
-            if($result = $polaczenie->query(vsprintf($query, $value))) // $query - zapytanie,
-            {                                                          // $value - tablica parametrów do vsprintf
-
-                // zamiana na switch ?
-
-                //echo "<br><br> query() --> " . $query . "<br><br>";
-
-
-
-                // można zoptymalizować poniższy kod, bo użycie funkcji jest powtórzone ->
-                if(gettype($result) != "object") { // ̶b̶r̶a̶k̶ ̶z̶w̶r̶ó̶c̶o̶n̶y̶c̶h̶ ̶w̶y̶n̶i̶k̶ó̶w̶
-
-                    // $result nie jest obiektem, jest to wartość logiczna "1" ;
-                    // result print_r -->
-                    //    1
-                    // result var_dump-->
-                    //    bool(true)
-                    //gettype(result) -->
-                    //    boolean
-                    // ✓✓✓ INSERT, UPDATE ... (bez dodatkowej funkcji) ;
-
-                    //echo "<br>1390 - result NIE jest obiektem ! (jest true/false) - boolean <br>";
-
-                    //echo '<script>console.log("INSERT, UPDATE - 1379 - result NIE jest obiektem - \n\n'.$query.'\n\n")</script>';
-                    //echo '<script>console.log("INSERT, UPDATE - 1379 - result NIE jest obiektem - \n\n")</script>';
-                    // echo '<script>console.log("'.$query.'\n\n")</script>';
-
-                    if($fun != "") {
-
-                        // pytanie -> czy każda funkcja typu INSERT/UPDATE (korzystająca z + dod.funkcji) wymaga $polaczenie w jakimś celu ?
-
-                        // ✓✓✓ INSERT, UPDATE  + dodatkowa_funkcja;
-
-                        //echo '<script>console.log("INSERT, UPDATE + dodatkowa_funkcja - 1385 - result NIE jest obiektem - \n\n")</script>';
-                        //echo '<script>console.log("'.$query.'\n\n")</script>';
-
-                        //echo "<br>1394<br>";;
-
-                        //echo "<br> 1388 <br>"; exit();
-
-                        $fun($result, $polaczenie);
-                    }
-
-                } else {  // $result jest obiektem
-
-                    //echo "<br>1403 - result jest obiektem<br>";
-
-                    //echo '<script>console.log("SELECT - 1397 - result jest obiektem - \n\n")</script>';
-                    //echo '<script>console.log("'.$query.'\n\n")</script>';
-
-                    //echo "<br>623<br>"; //exit();
-                    // SELECT
-                    $num_of_rows = $result->num_rows; // ilość zwróconych wierszy
-
-                    //echo "<br>num_of_rows --> " . $num_of_rows . "<br>";
-
-                    if($num_of_rows > 0) // znaleziono rekordy
-                    {
-
-                        //echo '<script>console.log("SELECT - 1409 - result jest obiektem, num_of_rows > 0 - \n\n")</script>';
-                        //echo '<script>console.log("'.$query.'\n\n")</script>';
-                        //echo "<br>1416 - znaleziono rekordy - num_rows >  0 <br>"; exit();
-
-                        //echo "<br>625<br>"; //exit();
-
-                        //                            if ( isset($_POST["year-min"]) && !empty($_POST["year-min"]) && isset($_POST["year-max"]) && !empty($_POST["year-max"])
-                        //                            ) {
-                        //                                echo "<br><hr><br> query ( ) -> " . $query . "<br><hr>"; // testowanie wyszukiwania zaawansowanego
-                        //                                //exit();
-                        //                            }
-                        //
-                        //                            echo "<br><hr><br> num_of_rows -> " . $num_of_rows . "<br><hr>";
-
-                        if($fun != "") {
-
-                            // echo '<script>console.log("SELECT - 1409 - result jest obiektem, num_of_rows > 0 + dodatkowa funkcja - \n\n")</script>';
-
-                            $fun($result); // register_verify_email (rejestracja - sprawdzenie czy email jest zajęty ?),
-                        }
-
-                    }
-                    else { // brak zwróconych rekordów
-
-                        //echo "<br>1747<br>"; // exit();
-
-                        //echo '<h3>Brak wyników</h3>'; // brak zwróconych rekordów (np 0 zwróconych wierszy); // zamiast "echo" można użyć "return"
-
-                        //echo "<br>1435 - brak zwróconych rekordów - num_rows == 0 <br>"; exit();
-
-                        //echo '<script>console.log("SELECT - 1432 - result jest obiektem, \n brak zwróconych rekordów - num_rows == 0 - \n\n")</script>';
-                        //echo '<script>console.log("'.$query.'\n\n")</script>';
-
-
-                        if($fun != "" && $fun != "register_verify_email" && $fun != "check_email" && $fun != "verify_token" && $fun != "aaa" && $fun != "verify_rate_exists"
-                            && $fun != "orderDetailsVerifyOrderExists"
-
-                        ) {   // logowanie.php ✓ -> podany zły email (num_rows ---> 0 (brak) zwr. rekordów;
-
-                            // echo '<script>console.log("SELECT - 1432 - result jest obiektem, \n brak zwróconych rekordów - num_rows == 0\n\n wywołanie dodatkowej funkcji - \n\n")</script>';
-                            //echo '<script>console.log("'.$query.'\n\n")</script>';
-
-                            // orderDetailsVerifyOrderExists - admin/order-details.php - PRG
-
-                            //echo "<br>1767<br>";
-                            //echo "<br>result --> <br>";
-                            //echo "<br><hr><br>";
-                            //print_r($result); echo "<br><hr><br>";
-                            //var_dump($result);
-
-                            //exit();
-
-                            $fun($result);
-                        }
-
-                        // check_email - (zmiana danych użytkownika) - validate_user_data.php - SPRAWDZA, CZY ISTNIEJE TAKI EMAIL
-                        // - jeśli istnieje ($result zwrócił rekordy) - ✓ przestawia zmienną $_SESSION['email_exists'] na "true"
-                        // - jeśli NIE istnieje ($result NIE zwrócił rekordów) - NIE POWINNA WYWOŁAĆ SIĘ TA FUNKCJA ($fun - check_email);
-
-
-
-
-                        // z drugiej strony nie chce, aby wywołało funkcję "register_verify_email jesli nie znaleziono takich istniejących maili w BD (przy rejestracji ...) a zatem tutaj funkcja "register_ver_email" nie powinna zostać wykonana !
-
-                        // dla register_verify_email (rejestracja) nie powinna wykonać się funkcja $fun !
-
-                        // Kiedy jest potrzeba aby wywołać funkcję $fun gdy nie zwrócono żadnych rekordw ?
-                        // -> dla logowanie.php (patrz wyżej)
-
-                        // (!) dla dodawania książek NIE DZIAŁA !
-                    }
-                }
-            }
-            else // nie udało się zrealizować zapytania
-            {
-                throw new Exception($polaczenie->error);
-            }
-
-            $polaczenie->close();
-        }
-    }
-    catch(Exception $e) // exception - wyjątek; przechwycenie i obsługa wyjątku;
-    {
-        echo '<div class="error"> [ Błąd serwera. Przepraszamy za niegodności ] </div>'; // użycie "return" zamisat echo
-        echo '<br><span style="color:red">Informacja developerska: </span>'.$e; // wyświetlenie komunikatu błędu - dla deweloperów
-        exit(); // (?)
-    }
-
-    //exit();
-
-    //////////////////////////////////////////////////////////////////////////////////////////////////////////
-    //return "<br> query = ".$query.", type = ".$type."<br>";
-}*/
-
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/*function query($query, $fun, $value)
-{
-    require "connect.php";
-    mysqli_report(MYSQLI_REPORT_STRICT);
-
-    try
-    {
-        $polaczenie = new mysqli($host, $db_user, $db_password, $db_name);
-
-        if($polaczenie->connect_errno) {
-            throw new Exception(mysqli_connect_errno());
-        }
-
-        if(!is_array($value)) {
-            $value = [$value];
-        }
-
-        foreach($value as &$val) {
-            $val = mysqli_real_escape_string($polaczenie, $val);
-        }
-        unset($val);
-
-        if($result = $polaczenie->query(vsprintf($query, $value)))
-        {
-            if(!is_object($result)) {
-                if($fun != "") {
-                    $fun($result);
-                }
-            } else {
-                $num_of_rows = $result->num_rows;
-
-                if($num_of_rows > 0) {
-                    $fun($result);
-                } else {
-                    if($fun != "" && !in_array($fun, ["register_verify_email", "check_email", "verify_token", "cart_verify_book", "verify_rate_exists"])) {
-                        $fun($result);
-                    }
-                }
-            }
-        } else {
-            throw new Exception($polaczenie->error);
-        }
-
-        $polaczenie->close();
-    }
-    catch(Exception $e)
-    {
-        echo '<div class="error"> [ Błąd serwera. Przepraszamy za niegodności ] </div>';
-        echo '<br><span style="color:red">Informacja developerska: </span>'.$e;
-        exit();
-    }
-}*/
 ?>
-
-

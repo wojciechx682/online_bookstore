@@ -156,13 +156,15 @@
 
                         <?php
 
+                            $bookRows = [];
+
                             if (isset($_SESSION["input-search"])) {
 
                                 $searchValue = $_SESSION["input-search"];
 
                                 unset($_SESSION["input-search"]);
 
-                                query("SELECT ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.rating,
+                                $bookRows = query("SELECT ks.id_ksiazki, ks.image_url, ks.tytul, ks.cena, ks.rok_wydania, ks.rating,
                                               kt.nazwa, sb.id_kategorii,
                                               au.imie, au.nazwisko,
                                               SUM(warehouse_books.ilosc_dostepnych_egzemplarzy) AS ilosc_egzemplarzy
@@ -224,12 +226,12 @@
 
                                 $query .= " GROUP BY ks.id_ksiazki";
 
-                                query($query, "getBooks", $values);
+                                $bookRows = query($query, "getBooks", $values);
                             }
 
                             elseif (isset($_SESSION["adv-search-query"])) {
 
-                                query($_SESSION["adv-search-query"], "getBooks", $_SESSION["adv-search-values"] ?? []);
+                                $bookRows = query($_SESSION["adv-search-query"], "getBooks", $_SESSION["adv-search-values"] ?? []);
 
                                 unset($_SESSION["adv-search-query"], $_SESSION["adv-search-values"], $_SESSION["adv-search-title"], $_SESSION["adv-search-category"], $_SESSION["adv-search-author"], $_SESSION["year-min"], $_SESSION["year-max"]);
                             }
@@ -240,11 +242,44 @@
                                     }
                                     else {
                                         if (isset($_SESSION["subcategory"])) {
-                                            displayBooksWithSubcategory($_SESSION["category"], $_SESSION["subcategory"]);
+                                            $bookRows = displayBooksWithSubcategory($_SESSION["category"], $_SESSION["subcategory"]);
                                         } else {
-                                            displayBooks($_SESSION["category"]);
+                                            $bookRows = displayBooks($_SESSION["category"]);
                                         }
                                     }
+                            }
+
+                            if (is_array($bookRows)) {
+                                $bookTemplate = file_get_contents("../template/content-books.php");
+                                $i = 0;
+
+                                foreach ($bookRows as $row) {
+                                    $availability = $row["ilosc_egzemplarzy"] === null
+                                        ? "niedostępna"
+                                        : ($row["ilosc_egzemplarzy"] > 0 ? "dostępna" : "niedostępna");
+                                    $button = $availability === "dostępna" ? "" : "disabled";
+
+                                    echo sprintf(
+                                        $bookTemplate,
+                                        $i,
+                                        $row["id_ksiazki"],
+                                        $row["image_url"],
+                                        $row["tytul"],
+                                        $row["tytul"],
+                                        $row["id_ksiazki"],
+                                        $row["tytul"],
+                                        $row["tytul"],
+                                        $row["cena"],
+                                        $row["rok_wydania"],
+                                        $row["imie"],
+                                        $row["nazwisko"],
+                                        $availability,
+                                        $row["id_ksiazki"],
+                                        $button
+                                    );
+
+                                    $i++;
+                                }
                             }
                         ?>
 
