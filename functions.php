@@ -2055,43 +2055,43 @@ use PHPMailer\PHPMailer\SMTP;
 
 function query($query, $fun, $values) {
 
-        require "connect.php";
+    require "connect.php";
 
-        try {
-            $connection = new PDO("mysql:host=$host;dbname=$db_name;charset=utf8mb4", $db_user, $db_password);
-            $connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    try {
+        $connection = new PDO("mysql:host=$host;dbname=$db_name;charset=utf8mb4", $db_user, $db_password);
+        $connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-            if (!is_array($values)) {
-                $values = [$values];
-            }
-
-            $stmt = $connection->prepare($query);
-            $stmt->execute($values);
-
-            if ($stmt->columnCount() > 0) { // SELECT
-                if ($stmt->rowCount() > 0) {
-                    return $fun($stmt);
-                } else {
-                    return null;
-                }
-            } else { // INSERT, UPDATE, DELETE
-                if ($stmt->rowCount() > 0) {
-                    return $fun ? $fun($connection) : true;
-                } else {
-                    return false;
-                }
-            }
-        } catch (\Exception $e) {
-            // PROD
-            //error_log('Database error: '.$e->getMessage());
-            //echo "<span style='color: red;'>A server error occurred. Please try again later</span>";
-            //return false;
-            // DEV
-            error_log('Database error: ' . $e->getMessage());
-            echo "<span style='color: red;'>An exception occurred in the database: {$e->getMessage()}<br>File: {$e->getFile()}<br>Line: {$e->getLine()}</span>";
-            return false;
+        if (!is_array($values)) {
+            $values = [$values];
         }
+
+        $stmt = $connection->prepare($query);
+        $stmt->execute($values);
+
+        if ($stmt->columnCount() > 0) { // SELECT
+            if ($stmt->rowCount() > 0) {
+                return $fun($stmt);
+            } else {
+                return null;
+            }
+        } else { // INSERT, UPDATE, DELETE
+            if ($stmt->rowCount() > 0) {
+                return $fun ? $fun($connection) : true;
+            } else {
+                return false;
+            }
+        }
+    } catch (\Exception $e) {
+        // PROD
+        //error_log('Database error: '.$e->getMessage());
+        //echo "<span style='color: red;'>A server error occurred. Please try again later</span>";
+        //return false;
+        // DEV
+        error_log('Database error: ' . $e->getMessage());
+        echo "<span style='color: red;'>An exception occurred in the database: {$e->getMessage()}<br>File: {$e->getFile()}<br>Line: {$e->getLine()}</span>";
+        return false;
     }
+}
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
