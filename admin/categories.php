@@ -41,7 +41,14 @@
                 <div class="categories-hr"></div>
 
                 <?php
-                    query("SELECT kt.id_kategorii, kt.nazwa FROM categories AS kt", "getCategoriesAdmin", []);
+                    require "../view/admin/categories-header.php";
+                    $categoryRows = query("SELECT kt.id_kategorii, kt.nazwa FROM categories AS kt", "getCategoriesAdmin", []);
+                    $categoryTemplate = file_get_contents("../template/admin/categories.php");
+                    if (is_array($categoryRows)) {
+                        foreach ($categoryRows as $row) {
+                            echo sprintf($categoryTemplate, $row["id_kategorii"], $row["nazwa"], $row["id_kategorii"], $row["id_kategorii"], $row["nazwa"], $row["id_kategorii"]);
+                        }
+                    }
                 ?>
 
             </div>

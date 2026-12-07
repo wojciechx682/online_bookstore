@@ -85,7 +85,14 @@
 
                             <ul id="categories-list">
                                 <?php
-                                    query("SELECT DISTINCT nazwa FROM categories ORDER BY nazwa", "getCategories", []);
+                                    $categoryRows = query("SELECT DISTINCT nazwa FROM categories ORDER BY nazwa", "getCategories", []);
+                                    $categoryTemplate = file_get_contents("../template/top-nav-categories.php");
+                                    echo sprintf($categoryTemplate, "Wszystkie", "Wszystkie");
+                                    if (is_array($categoryRows)) {
+                                        foreach ($categoryRows as $row) {
+                                            echo sprintf($categoryTemplate, $row["nazwa"], $row["nazwa"]);
+                                        }
+                                    }
                                 ?>
                             </ul>
 
@@ -129,7 +136,14 @@
                         </span>
                             <select id="adv-search-category" name="adv-search-category">
                                 <?php
-                                    query("SELECT DISTINCT nazwa FROM categories ORDER BY nazwa", "getCategoriesAdvSearch", []);
+                                    $categoryRows = query("SELECT DISTINCT nazwa FROM categories ORDER BY nazwa", "getCategoriesAdvSearch", []);
+                                    $categoryTemplate = file_get_contents("../template/adv-search-categories.php");
+                                    echo sprintf($categoryTemplate, "Wszystkie", "Wszystkie");
+                                    if (is_array($categoryRows)) {
+                                        foreach ($categoryRows as $row) {
+                                            echo sprintf($categoryTemplate, $row["nazwa"], $row["nazwa"]);
+                                        }
+                                    }
                                 ?>
 
                             </select>
@@ -145,7 +159,14 @@
                             </span>
                             <select id="adv-search-author" name="adv-search-author">
                                 <?php
-                                    query("SELECT DISTINCT imie, nazwisko, id_autora FROM author ORDER BY imie", "getAuthorsAdvSearch", []);
+                                    $authorRows = query("SELECT DISTINCT imie, nazwisko, id_autora FROM author ORDER BY imie", "getAuthorsAdvSearch", []);
+                                    $authorTemplate = file_get_contents("../template/adv-search-authors.php");
+                                    echo sprintf($authorTemplate, "", "", "");
+                                    if (is_array($authorRows)) {
+                                        foreach ($authorRows as $row) {
+                                            echo sprintf($authorTemplate, $row["id_autora"], $row["imie"], $row["nazwisko"]);
+                                        }
+                                    }
                                 ?>
 
                             </select>

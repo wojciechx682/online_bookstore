@@ -272,55 +272,19 @@ use PHPMailer\PHPMailer\SMTP;
     }
 
     function getAuthorsAdvSearch($result) {
-        // get_authors_adv_search // \user\index.php - header -> advanced_search -> <select> - lista autorów - imie i nazwisko autora
-
-        $author = file_get_contents("../template/adv-search-authors.php"); // load the content from the external template file into string
-
-        echo sprintf($author, "", "", "");
-
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) { // tyle ile jest autorów (imie, nazwisko, id_autora)
-            echo sprintf($author, $row["id_autora"], $row["imie"], $row["nazwisko"]); // replace fields in $author string to author data from $result, display result content as HTML
-        }
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-	function getCategories($result) {
-	    // \user\index.php - top-nav - ol;
-        // wyświetla listę kategorii;   wypisuje elementy listy <li> - wewnątrz kategorii (top_nav - n-top-nav-content);
-        $categoryName = "Wszystkie";
-
-        $listItem = file_get_contents("../template/top-nav-categories.php"); // <--- szablon dla elementu listy; // load the content from the external template file into string
-
-        echo sprintf($listItem, $categoryName, $categoryName); // replace fields in $listItem string to category data from $result, display result content as HTML
-
-		while ($row = $result->fetch(PDO::FETCH_ASSOC)) {// tyle ile jest kategorii (name);
-            echo sprintf($listItem, $row["nazwa"], $row["nazwa"]);
-		}
+    function getCategories($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function getCategoriesAdvSearch($result) {
-        // get_categories_adv_search // \user\index.php // advanced_search --> <select> - lista kategorii;
-        $categoryName = "Wszystkie";
-
-        $category = file_get_contents("../template/adv-search-categories.php"); // load the content from the external template file into string
-
-        echo sprintf($category, $categoryName, $categoryName);
-
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) { // tyle ile jest kategorii
-            echo sprintf($category, $row["nazwa"], $row["nazwa"]); // replace fields in $author string to author data from $result, display result content as HTML
-        }
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function getCategoriesAdmin($result) {
-
-        require "../view/admin/categories-header.php"; // table header;
-
-        $i = 0;
-
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            $category = file_get_contents("../template/admin/categories.php"); // load the content from the external template file into string
-            echo sprintf($category, $row['id_kategorii'], $row["nazwa"], $row["id_kategorii"], $row["id_kategorii"], $row["nazwa"], $row["id_kategorii"]); // replace fields in $order string to author data from $result, display result content as HTML
-            $i++;
-        }
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
 	function getBooks($result) {
