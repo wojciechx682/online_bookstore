@@ -1517,45 +1517,56 @@ use PHPMailer\PHPMailer\SMTP;
 //
 // }
 
-function query($query, $fun, $values) {
+    function getDatabaseConnection() {
+        static $connection = null; // Używa statycznej zmiennej, więc pierwsze wywołanie tworzy PDO, a kolejne wywołania w tym samym żądaniu korzystają z tego samego połączenia
 
-    require "connect.php";
+        if ($connection === null) {
+            require "connect.php";
 
-    try {
-        $connection = new PDO("mysql:host=$host;dbname=$db_name;charset=utf8mb4", $db_user, $db_password);
-        $connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-        if (!is_array($values)) {
-            $values = [$values];
+            $connection = new PDO(
+                "mysql:host=$host;dbname=$db_name;charset=utf8mb4",
+                $db_user,
+                $db_password
+            );
+            $connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         }
 
-        $stmt = $connection->prepare($query);
-        $stmt->execute($values);
+        return $connection;
+    }
 
-        if ($stmt->columnCount() > 0) { // SELECT
-            // if ($stmt->rowCount() > 0) {
-            //     return $fun($stmt);
-            // } else {
-            //     return null;
-            // }
-            return $fun ? $fun($stmt) : $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } else { // INSERT, UPDATE, DELETE
-            if ($stmt->rowCount() > 0) {
-                return $fun ? $fun($connection) : true;
-            } else {
-                return false;
-            }
-        }
-    } catch (\Exception $e) {
+    function handleDatabaseException(PDOException $e) {
         // PROD
-        //error_log('Database error: '.$e->getMessage());
-        //echo "<span style='color: red;'>A server error occurred. Please try again later</span>";
-        //return false;
+        // error_log('Database error: ' . $e->getMessage());
+        // echo "<span style='color: red;'>A server error occurred. Please try again later</span>";
+
         // DEV
         error_log('Database error: ' . $e->getMessage());
-        echo "<span style='color: red;'>An exception occurred in the database: {$e->getMessage()}<br>File: {$e->getFile()}<br>Line: {$e->getLine()}</span>";
-        return false;
+        $message = htmlspecialchars($e->getMessage(), ENT_QUOTES, "UTF-8");
+        $file = htmlspecialchars($e->getFile(), ENT_QUOTES, "UTF-8");
+        echo "<span style='color: red;'>An exception occurred in the database: $message<br>File: $file<br>Line: {$e->getLine()}</span>";
     }
-}
+
+    function query($query, $fun, $values) {
+        // Odczyty nadal zwracają dane lub wynik callbacku. Udane zapytanie zapisu zwraca true albo wynik callbacku — także wtedy, gdy UPDATE nie zmienił wartości. Wyjątek PDO powoduje zwrócenie false
+        try {
+            $connection = getDatabaseConnection();
+
+            if (!is_array($values)) {
+                $values = [$values];
+            }
+
+            $stmt = $connection->prepare($query);
+            $stmt->execute($values);
+
+            if ($stmt->columnCount() > 0) { // SELECT
+                return $fun ? $fun($stmt) : $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            return $fun ? $fun($connection) : true; // INSERT || UPDATE || DELETE
+        } catch (PDOException $e) {
+            handleDatabaseException($e);
+            return false;
+        }
+    }
 
 ?>

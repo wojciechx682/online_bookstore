@@ -1,5 +1,7 @@
 <?php
 
+    ob_start();
+
     require_once "../authenticate-user.php";
 
     if (isset($_POST["delivery-type"]) && !empty($_POST["delivery-type"]) &&
@@ -65,38 +67,56 @@
         $order = [$_SESSION["id"], $orderDate, $expDeliveryDate, $dispatchDate, $deliveryDate, $_SESSION["delivery-types"][$deliveryType]["id"], $orderStatus, NULL, $_SESSION["employee_id"]];
         // order data informations;
 
-        $orderId = query("INSERT INTO orders VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)", "getLastOrderId", $order);
-        // add new order - inserts data into the "orders" table,
-        // gets the ID of the newly added order (row) -->
-        // $_SESSION["last_order_id"]
+        $connection = null;
+        $orderError = null;
 
-        if (!$orderId) {
-            unset($_SESSION["last_order_id"]);
-            $_SESSION["order-error"] = "Nie udało się zapisać zamówienia. Sprawdź dane i spróbuj ponownie.";
-            header('Location: submit_order.php', true, 303);
-            exit();
+        try {
+            $connection = getDatabaseConnection();
+            $connection->beginTransaction();
+
+            $orderId = query("INSERT INTO orders VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)", "getLastOrderId", $order);
+
+            if ($orderId === false || $orderId === null || $orderId === "0") {
+                $orderError = "Nie udało się zapisać zamówienia. Sprawdź dane i spróbuj ponownie.";
+            } else {
+                $payment = [$orderId, $paymentDate, $orderSum, $_SESSION["payment-methods"][$paymentMethod]["id"]];
+                $paymentInserted = query("INSERT INTO payments VALUES (NULL, ?, ?, ?, ?)", "", $payment);
+
+                if ($paymentInserted !== true) {
+                    $orderError = "Nie udało się zapisać płatności. Zamówienie nie zostało zapisane.";
+                } else {
+                    $orderDetailsInserted = query("SELECT id_klienta, id_ksiazki, ilosc
+                           FROM shopping_cart
+                           WHERE id_klienta=?", "insertOrderDetails", $_SESSION["id"]);
+
+                    if ($orderDetailsInserted !== true) {
+                        $orderError = "Nie udało się zapisać pozycji zamówienia. Zamówienie nie zostało zapisane.";
+                    }
+                }
+            }
+
+            if ($orderError !== null) {
+                $connection->rollBack();
+            } else {
+                $connection->commit();
+            }
+        } catch (PDOException $e) {
+            try {
+                if ($connection instanceof PDO && $connection->inTransaction()) {
+                    $connection->rollBack();
+                }
+            } catch (PDOException $rollbackException) {
+                handleDatabaseException($rollbackException);
+            }
+
+            handleDatabaseException($e);
+            $orderError = "Nie udało się zapisać zamówienia. Spróbuj ponownie.";
         }
 
-        $payment = [$orderId, $paymentDate, $orderSum, $_SESSION["payment-methods"][$paymentMethod]["id"]];
-
-        $paymentInserted = query("INSERT INTO payments VALUES (NULL, ?, ?, ?, ?)", "", $payment);
-
-        if (!$paymentInserted) {
-            query("DELETE FROM orders WHERE id_zamowienia=?", "", $orderId);
+        if ($orderError !== null) { 
+            // error occurred
             unset($_SESSION["last_order_id"]);
-            $_SESSION["order-error"] = "Nie udało się zapisać płatności. Zamówienie nie zostało zapisane.";
-            header('Location: submit_order.php', true, 303);
-            exit();
-        }
-
-        $orderDetailsInserted = query("SELECT id_klienta, id_ksiazki, ilosc
-               FROM shopping_cart
-               WHERE id_klienta=?", "insertOrderDetails", $_SESSION["id"]); // aktualizacja tabeli "szczegóły zamówienia"
-
-        if ($orderDetailsInserted !== true) {
-            query("DELETE FROM orders WHERE id_zamowienia=?", "", $orderId);
-            unset($_SESSION["last_order_id"]);
-            $_SESSION["order-error"] = "Nie udało się zapisać pozycji zamówienia. Zamówienie nie zostało zapisane.";
+            $_SESSION["order-error"] = $orderError;
             header('Location: submit_order.php', true, 303);
             exit();
         }
