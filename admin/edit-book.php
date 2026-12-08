@@ -109,7 +109,17 @@
                                 <select id="edit-book-change-author" required
                                         name="edit-book-change-author">
                                     <?php
-                                        query("SELECT au.id_autora, au.imie, au.nazwisko FROM author AS au", "createAuthorSelectList", []);
+                                        $authorRows = query("SELECT au.id_autora, au.imie, au.nazwisko FROM author AS au", "createAuthorSelectList", []);
+                                        if (is_array($authorRows)) {
+                                            foreach ($authorRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s %s</option>',
+                                                    $row["id_autora"],
+                                                    $row["imie"],
+                                                    $row["nazwisko"]
+                                                );
+                                            }
+                                        }
                                     ?>
                                 </select>
                             </p>
@@ -150,7 +160,16 @@
                                 <select id="edit-book-change-publisher" required
                                         name="edit-book-change-publisher">
                                     <?php
-                                        query("SELECT wd.id_wydawcy, wd.nazwa_wydawcy FROM publishers AS wd", "createPublisherSelectList", []);
+                                        $publisherRows = query("SELECT wd.id_wydawcy, wd.nazwa_wydawcy FROM publishers AS wd", "createPublisherSelectList", []);
+                                        if (is_array($publisherRows)) {
+                                            foreach ($publisherRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s</option>',
+                                                    $row["id_wydawcy"],
+                                                    $row["nazwa_wydawcy"]
+                                                );
+                                            }
+                                        }
                                     ?>
                                 </select>
                             </p>
@@ -270,7 +289,16 @@
                                         name="edit-book-category"
                                         onchange="getSubcategories(this)">
                                     <?php
-                                        query("SELECT kt.id_kategorii, kt.nazwa FROM categories AS kt", "createCategorySelectList", []);
+                                        $categoryRows = query("SELECT kt.id_kategorii, kt.nazwa FROM categories AS kt", "createCategorySelectList", []);
+                                        if (is_array($categoryRows)) {
+                                            foreach ($categoryRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s</option>',
+                                                    $row["id_kategorii"],
+                                                    $row["nazwa"]
+                                                );
+                                            }
+                                        }
                                         // <option value={id-kategorii} > "28"
                                         // <option value={id-kategorii} > "34"
                                         // <option value={id-kategorii} > "26"
@@ -291,7 +319,16 @@
                                 <select id="book-subcategory" required
                                         name="edit-book-subcategory">
                                     <?php
-                                        query("SELECT subkt.id_subkategorii, subkt.nazwa, subkt.id_kategorii FROM subcategories AS subkt", "createSubcategorySelectList", []);
+                                        $subcategoryRows = query("SELECT subkt.id_subkategorii, subkt.nazwa, subkt.id_kategorii FROM subcategories AS subkt", "createSubcategorySelectList", []);
+                                        if (is_array($subcategoryRows)) {
+                                            foreach ($subcategoryRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s</option>',
+                                                    $row["id_subkategorii"],
+                                                    $row["nazwa"]
+                                                );
+                                            }
+                                        }
                                         // <option value={id-PODkategorii} > "28"
                                         // <option value={id-PODkategorii} > "34"
                                         // <option value={id-PODkategorii} > "26"

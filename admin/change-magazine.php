@@ -32,7 +32,13 @@
                 $query .= implode(" AND ", $where);
             }
 
-            query($query, "get_all_books", $values);
+            $bookRows = query($query, "get_all_books", $values);
+            $bookTemplate = file_get_contents("../template/admin/books.php");
+            if (is_array($bookRows)) {
+                foreach ($bookRows as $row) {
+                    echo sprintf($bookTemplate, $row["id_ksiazki"], $row["tytul"], $row["nazwa_kategorii"], $row["cena"], $row["imie"], $row["nazwisko"], $row["nazwa_magazynu"], $row["ilosc_dostepnych_egzemplarzy"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_magazynu"], $row["id_ksiazki"], $row["id_magazynu"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_magazynu"]);
+                }
+            }
 
             // content of the table;
             // książki, które znajdują się w tym magazynie;

@@ -21,14 +21,10 @@
 
 		// sprawdzenie czy klient dodał już komentarz do tej książki -->
 
-		unset($_SESSION["rate_exists"]);
+		$commentExists = query("SELECT id_komentarza FROM comments WHERE id_klienta = ? AND id_ksiazki = ?", "verifyRateExists", $comment_data);
+		$ratingExists = query("SELECT id_oceny FROM ratings WHERE id_klienta = ? AND id_ksiazki = ?", "verifyRateExists", $comment_data);
 
-		query("SELECT id_komentarza, id_ksiazki, id_klienta, tresc FROM comments WHERE id_klienta = ? AND id_ksiazki = ?", "verifyRateExists", $comment_data);
-		// $_SESSION["rate_exists"] => true / NULL;
-		// sprawdzenie czy istnieje już dodana ocena w tabela rating dla tej książki - wstawiona przez tego klienta -->
-		query("SELECT id_oceny, id_ksiazki, ocena, id_klienta FROM ratings WHERE id_klienta = ? AND id_ksiazki = ?", "verifyRateExists", $comment_data); // $_SESSION["rate_exists"] => true / NULL;
-
-		if (!empty($_SESSION["rate_exists"])) {
+		if ($commentExists || $ratingExists) {
 
 			$_SESSION["rate-error"] = "<h3 class='data-changed'>Dodałeś już opinię dla tej książki</h3>";
 			header('Location: book.php'); exit();

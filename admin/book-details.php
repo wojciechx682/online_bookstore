@@ -21,7 +21,7 @@
             unset($_SESSION["book_exists"]);
 
             // check if there is really an order with that id (post - order-id);
-            $bookExists = query("SELECT id_ksiazki FROM books WHERE id_ksiazki = ?", "verifyBookExists", $_SESSION["book-id"]);
+            $bookExists = query("SELECT id_ksiazki FROM books WHERE id_ksiazki = ?", "verifyRecordExists", $_SESSION["book-id"]);
             // sprawdzenie, czy ta książka istnieje w bd ; check if there is any book with given POST id; jeśli num_rows > 0    -> zwróci true;
 
             if ($bookId === false || $warehouseId === false || $_SESSION["book-id"] === false || $_SESSION["warehouse-id"] === false || empty($bookExists) || ($_SESSION["book-id"] != $_POST["book-id"]) || ($_SESSION["warehouse-id"] != $_POST["warehouse-id"])) {

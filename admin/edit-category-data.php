@@ -22,7 +22,7 @@ if (
 
     // check if category name is not already taken -->
         //unset($_SESSION["category-exists"]);
-    $categoryExists = query("SELECT kt.nazwa FROM categories AS kt WHERE kt.nazwa = ?", "verifyCategoryExists", $categoryName); // $_SESSION["categoryNameTaken"] --> true / NULL;
+    $categoryExists = query("SELECT kt.nazwa FROM categories AS kt WHERE kt.nazwa = ?", "verifyRecordExists", $categoryName); // $_SESSION["categoryNameTaken"] --> true / NULL;
 
     // Check if values pass the tests;
     if ( empty($categoryName) || empty($categoryId) ) {

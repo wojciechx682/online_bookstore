@@ -25,7 +25,7 @@ $bookId = filter_var($bookId, FILTER_VALIDATE_INT, [
 	]
 );
 unset($_SESSION["book_exists"]);
-query("SELECT id_ksiazki FROM ksiazki WHERE id_ksiazki = ?", "verifyBookExists", $bookId);*/
+query("SELECT id_ksiazki FROM ksiazki WHERE id_ksiazki = ?", "verifyRecordExists", $bookId);*/
 
 		$bookId = validateBookId($_POST["book-id"]); // "35" or FALSE; <-- validate book-id - is it valid ID (integer) and is there a book with that ID ?
 
@@ -71,14 +71,11 @@ query("SELECT id_ksiazki FROM ksiazki WHERE id_ksiazki = ?", "verifyBookExists",
 
 					// jeśli książka jest dostępna na magazynie
 
-					unset($_SESSION["book_exists"]);
-
-					query("SELECT id_ksiazki FROM shopping_cart WHERE id_klienta = ? AND id_ksiazki = ?", "verifyBookExists", [$_SESSION["id"], $bookId]);
-					// sprawdzenie, czy ta książka jest już w koszyku tego klienta; jeśli num_rows > 0 -> przestawi $_SESSION['book_exists'] -> na true ;
+					$bookExistsInCart = query("SELECT id_ksiazki FROM shopping_cart WHERE id_klienta = ? AND id_ksiazki = ?", "verifyRecordExists", [$_SESSION["id"], $bookId]);
 
 					$book = [$bookAmount, $_SESSION["id"], $bookId];
 
-					if($_SESSION["book_exists"]) { // boox exists, update book quantity in shopping_cart ;
+					if ($bookExistsInCart) { // książka już znajduje się w koszyku
 
 						$updatedSuccessful = query("UPDATE shopping_cart SET ilosc=ilosc+? WHERE id_klienta=? AND id_ksiazki=?", "", $book);
 

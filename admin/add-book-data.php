@@ -41,7 +41,7 @@
         ]);
         // check if there is really author with that id ;
 
-        $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyAuthorExists", $author);
+        $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyRecordExists", $author);
         // sprawdzenie, czy ten autor istnieje w bd; check if there is any author with given POST id; jeśli num_rows > 0 -> zwróci true;
 
         $year = filter_var($_POST['add-book-release-year'], FILTER_VALIDATE_INT, [
@@ -90,7 +90,7 @@
         ]);
 
         // check if there is really category with that id ;
-        $categoryExists = query("SELECT id_kategorii FROM categories WHERE id_kategorii = ?", "verifyCategoryExists", $category);
+        $categoryExists = query("SELECT id_kategorii FROM categories WHERE id_kategorii = ?", "verifyRecordExists", $category);
 
         $subcategory = filter_var($_POST['add-book-subcategory'], FILTER_VALIDATE_INT);
 

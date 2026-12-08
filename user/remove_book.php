@@ -36,12 +36,10 @@
 					 WHERE id_klienta=?", "countCartQuantity", $id_klienta);
 					 // funkcja count_cart_quantity - zapisuje do zmiennej sesyjnej ilość książek klienta w koszyku (aktualizacja po usunięciu książki);
 
-		$_SESSION["suma_zamowienia"] = 0;
-
-		query("SELECT ROUND(SUM(ko.ilosc * ks.cena),2) AS suma
+		$_SESSION["suma_zamowienia"] = query("SELECT ROUND(SUM(ko.ilosc * ks.cena),2) AS suma
                      FROM customers AS kl, shopping_cart AS ko, books AS ks
                      WHERE kl.id_klienta = ? AND kl.id_klienta = ko.id_klienta AND ko.id_ksiazki = ks.id_ksiazki
-                     GROUP BY kl.id_klienta", "countCartSum", $_SESSION["id"]); // <-- $_SESSION["suma_zamowienia"]
+                     GROUP BY kl.id_klienta", "countCartSum", $_SESSION["id"]) ?? 0;
 
 	}
 

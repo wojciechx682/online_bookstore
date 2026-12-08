@@ -50,7 +50,7 @@ require_once "../authenticate-admin.php";
         ]);
         // check if there is really author with that id ;
         //$_SESSION['author-exists'] = false;
-        $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyAuthorExists", $author);
+        $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyRecordExists", $author);
             // sprawdzenie, czy ten autor istnieje w bd ; check if there is any author with given POST id; jeśli num_rows > 0 -> przestawi // $_SESSION['author-exists'] -> na true ;
         $year = filter_var($_POST['edit-book-release-year'], FILTER_VALIDATE_INT, [
             'options' => [
@@ -94,7 +94,7 @@ require_once "../authenticate-admin.php";
         // check if there is really category with that id ;
         //$_SESSION['category-exists'] = false;
 
-        $categoryExists = query("SELECT id_kategorii FROM categories WHERE id_kategorii = ?", "verifyCategoryExists", $category);
+        $categoryExists = query("SELECT id_kategorii FROM categories WHERE id_kategorii = ?", "verifyRecordExists", $category);
         // $_SESSION['category-exists'] = true;
 
         $subcategory = filter_var($_POST['edit-book-subcategory'], FILTER_VALIDATE_INT);

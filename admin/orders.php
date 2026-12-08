@@ -27,13 +27,20 @@
                     </header>
 
                     <?php
-                        query("SELECT zm.id_zamowienia,
+                        require "../view/admin/order-header.php";
+                        $orderRows = query("SELECT zm.id_zamowienia,
                                        zm.data_zlozenia_zamowienia,
                                        zm.status,
                                        kl.imie, kl.nazwisko,
                                        pl.kwota, mp.nazwa AS metoda_platnosci
                                 FROM orders AS zm, customers AS kl, payments AS pl, payment_methods AS mp
                                 WHERE zm.id_zamowienia = pl.id_zamowienia AND pl.id_metody_platnosci = mp.id_metody_platnosci AND zm.id_klienta = kl.id_klienta AND zm.id_pracownika = ?", "getAllOrders", $_SESSION["id"]);
+                        $orderTemplate = file_get_contents("../template/admin/orders.php");
+                        if (is_array($orderRows)) {
+                            foreach ($orderRows as $row) {
+                                echo sprintf($orderTemplate, $row["id_zamowienia"], $row["data_zlozenia_zamowienia"], $row["imie"], $row["nazwisko"], $row["kwota"], $row["metoda_platnosci"], $row["id_zamowienia"], $row["status"], $row["id_zamowienia"], $row["id_zamowienia"], $row["id_zamowienia"], $row["id_zamowienia"]);
+                            }
+                        }
                         // content of the table;
                         // wszystkie zamówienia złożone przez klientów - (przypisane do zalogowanego PRACOWNIKA);
                             // ..\template\admin\orders.php

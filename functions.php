@@ -65,7 +65,7 @@
             $category = sanitizeInput($_POST["category"], ENT_QUOTES, "UTF-8");
             $_SESSION["category"] = $category;
 
-            $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = ?", "verifyCategoryExists", $_SESSION["category"]); // --> returns true - if category exists;
+            $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = ?", "verifyRecordExists", $_SESSION["category"]); // --> returns true - if category exists;
 
             //echo $categoryExists; exit();
 
@@ -81,7 +81,7 @@
                     $subcategory = sanitizeInput($_POST["subcategory"], ENT_QUOTES, "UTF-8");
                     $_SESSION["subcategory"] = $subcategory;
 
-                    $subcategoryExists = query("SELECT nazwa FROM subcategories WHERE nazwa = ?", "verifySubcategoryExists", $_SESSION["subcategory"]); // --> returns true - if subcaterogy exists;
+                    $subcategoryExists = query("SELECT nazwa FROM subcategories WHERE nazwa = ?", "verifyRecordExists", $_SESSION["subcategory"]); // --> returns true - if subcaterogy exists;
 
                     if (empty($subcategory) || ($_SESSION["subcategory"] !== $_POST["subcategory"]) || empty($subcategoryExists)) { // ERROR
 
@@ -119,7 +119,7 @@
 
             if ($_SESSION["adv-search-category"] != "Wszystkie") {
 
-                $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = ?", "verifyCategoryExists", $_SESSION["adv-search-category"]);
+                $categoryExists = query("SELECT nazwa FROM categories WHERE nazwa = ?", "verifyRecordExists", $_SESSION["adv-search-category"]);
 
                 if (empty($categoryExists)) {
                     unset($categoryExists);
@@ -170,7 +170,7 @@
                 ]
             );
 
-            $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyAuthorExists", $_SESSION["adv-search-author"]); // --> returns true - if author exists;
+            $authorExists = query("SELECT id_autora FROM author WHERE id_autora = ?", "verifyRecordExists", $_SESSION["adv-search-author"]); // --> returns true - if author exists;
 
             if (empty($author) || empty($_SESSION["adv-search-author"]) || ($_SESSION["adv-search-author"] != $_POST["adv-search-author"]) || empty($authorExists)) {
                 $valid = false;
@@ -307,178 +307,29 @@ use PHPMailer\PHPMailer\SMTP;
     }
 
     function getBook($result) {
-
-        // get book-details on book.php - page ;
-
         $row = $result->fetch(PDO::FETCH_ASSOC);
-
-        // id_ksiazki         | 1
-        // tytul              | Symfonia C++ wydanie V
-        // cena               | 55.55
-        // rok_wydania        | 2010
-        // id_autora          | 1
-        // oprawa             | twarda
-        // ilosc_stron        | 520
-        // image_url          | csymfoni_wyd_V.png
-        // rating             | 4.5
-        // wymiary            | 138 x 928 x 281
-        // stan               | nowa
-        // nazwa              | Informatyka
-        // id_kategorii       | 4
-        // liczba_komentarzy  | 1
-        // liczba_ocen        | 2
-        // liczba_egzemplarzy | 15
-        // imie               | Jerzy
-        // nazwisko           | Grębosz
-        // id_autora          | 1
-        // id_wydawcy         | 1
-        // nazwa_wydawcy      | Helion
-
-        // load the content from the external template file into string
-        $book = file_get_contents("../template/book-page.php");
-
-                // wstaw do Z.S wartości zwrócone z Bazy (!);
-                $_SESSION["avg_rating"] = $row["rating"];       // average book rating - "4.25" ;
-                $_SESSION["rating"] = $row["rating"];           // average book rating - "4.25" ;
-                $_SESSION["liczba_ocen"] = $row["liczba_ocen"]; // number of reviews - "2" ;
-                $_SESSION["id_ksiazki"] = $row["id_ksiazki"];   // book-id - "1" ;
-
-
-        if (isset($_SESSION["rate-error"])) { // komunikat - błąd przy dodawaniu oceny przez klienta;
-
-            $message = $_SESSION["rate-error"];
-                unset($_SESSION["rate-error"]);
-
-        } elseif (isset($_SESSION["rate-success"])) {
-
-            $message = $_SESSION["rate-success"];
-                unset($_SESSION["rate-success"]);
-
-        } else {
-
-            $message = "";
-        }
-
-        if (isset($row["liczba_egzemplarzy"]) && !empty($row["liczba_egzemplarzy"])) {
-            // wyświetlenie statusu o dostępności książki (na bazie staów magazynowych) + odpowiednia akcja na przycisku dodania do koszyka (jeśli nie ma ksążki w magazynie - wyłączenie przycisku dodania ksiązki do koszyka);
-
-            if($row["liczba_egzemplarzy"] > 0) {
-                $status = "dostępna";
-                $submit = "enabled";
-            } else {
-                $status = "niedostępna";
-                $submit = "disabled";
-            }
-        } else {
-            $status = "niedostępna";
-            $submit = "disabled";
-        }
-
-        // replace fields in $book string to book data from $result, display result content as HTML ;
-        echo sprintf($book, $row["image_url"], $row["tytul"], $row["tytul"], $row["tytul"], $row["imie"], $row["nazwisko"], $row["rok_wydania"], $row["rating"], $row["liczba_ocen"], $row["liczba_komentarzy"], $row["nazwa_wydawcy"], $row["ilosc_stron"], $row["cena"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_ksiazki"], $status, $submit);
-        // ../template/book-page.php;
-
-        // pobranie komentarzy do książki - (id_klienta, treść, data, imie_klienta, ocena (rt)) - należących do tej książki (id_ksiazki);
-
-        $_SESSION["comments"] = [];
-
-        query("SELECT km.id_klienta, km.tresc, km.data, kl.imie, rt.ocena FROM comments AS km, customers AS kl, ratings AS rt WHERE km.id_klienta = kl.id_klienta AND rt.id_klienta = kl.id_klienta AND km.id_ksiazki = rt.id_ksiazki AND km.id_ksiazki = ?", "getComments", $_SESSION["id_ksiazki"]);
-        // (!) $_SESSION["comments"]; - ta zmienna zawiera wykorzystany szablon HTML (przechowuje wszystkie komentarze danej książki !);
-
-/*        $_SESSION["comments"] => Array
-          (
-                [0] =>
-
-                  <section class="comment">
-                      <div class="comment-author">Adam</div>                                                       <!-- $row["imie"] - autor komentarza (imie) -->
-                      <div class="comment-date">2023-08-15 16:20:16</div>                                          <!-- $row["data"] - 2021-01-01 15:22:34 -->
-                      <div class="comment-rate">
-                          <span>4</span>                                                                           <!-- $row["ocena"] - "4" -->
-                          <div class="comment-rate-inner"></div> <!-- JS - width -> 80 procent -->
-                      </div>
-                      <div style="clear: both;"></div>
-                      <div class="comment-content">Lorem ipsum dolor sit amet, consectetur adipiscing elit 1</div> <!-- $row["tresc"] - "abc..." -->
-                  </section>
-
-                  [1] =>
-
-                  <section class="comment">
-                      <div class="comment-author">Adam</div>                                                       <!-- $row["imie"] - autor komentarza (imie) -->
-                      <div class="comment-date">2023-08-15 16:20:29</div>                                          <!-- $row["data"] - 2021-01-01 15:22:34 -->
-                      <div class="comment-rate">
-                          <span>5</span>                                                                           <!-- $row["ocena"] - "4" -->
-                          <div class="comment-rate-inner"></div> <!-- (!!!) - JS - width -> 80 procent -->
-                      </div>
-                      <div style="clear: both;"></div>
-                      <div class="comment-content">Lorem ipsum dolor sit amet, consectetur adipiscing elit 2</div> <!-- $row["tresc"] - "abc..." -->
-                  </section>
-        )*/
-
-        $book_page_tabs = file_get_contents("../template/book-page-tabs.php"); // wczytanie szablonu na sekcje (karty) z dodatkowymi informacjami o książce ;
-
-        echo sprintf($book_page_tabs, $row["opis"], $row["tytul"], $row["imie"], $row["nazwisko"], $row["nazwa_wydawcy"], $row["ilosc_stron"], $row["rok_wydania"], $row["wymiary"], ucfirst($row["oprawa"]), ucfirst($row["stan"]), $row["kategoria"], $row["podkategoria"], round($row["rating"],2), $message, implode($_SESSION["comments"]));
-
+        return $row === false ? null : $row;
     }
 
     function getRatings($result) {
-
-        // get_ratings // user\book.php   // "ocena", "liczba_ocen";
-        // wstawia do tablicy sesyjnej - ilości poszczególnych ocen dla książki ->   5 -> 4,  4 -> 26,  3 -> 15, ....
-
-        // $_SESSION["ratings"] -> [5] => 2 [4] => 1, ... ;
-
-        //    ocena      liczba_ocen
-        //      5 	         2
-        //      4 	         1
-        //     ... 	        ...
-
-        $_SESSION["ratings"] = []; // create new empty array;
-
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) { // "ocena", "liczba_ocen";
-
-            $book_rating = $row['ocena'];
-            $num_of_ratings = $row['liczba_ocen'];
-
-            $_SESSION["ratings"][$book_rating] = $num_of_ratings;
+        $ratings = [];
+        foreach ($result->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $ratings[$row["ocena"]] = $row["liczba_ocen"];
         }
+        return $ratings;
     }
 
-    function verifyRateExists($result = null) { // verify_rate_exists
-
-        // function for cheking if comment / or rate already exists (for that book) made by that clinet
-
-        $_SESSION["rate_exists"] = true;
+    function verifyRateExists($result) {
+        return $result->fetch(PDO::FETCH_ASSOC) !== false;
     }
 
     function getComments($result) {
-
-        // get_comments // "km.id_klienta", "km.treść", "km.data", "kl.imie", "rt.ocena" ;
-
-        // 342   Mauris venenatis quis metus non faucibus. Duis id ... 	2023-06-23 00:30:04 	Adam 	3
-        // 343   Maecenas nulla est, semper vestibulum bibendum ac,... 	2023-06-23 00:30:46 	Adam 	4
-        // 343   Lorem ipsum dolor sit amet, consectetur adipiscing... 	2023-06-23 00:32:29 	Adam 	5
-        // 345   Fusce a laoreet est. Pellentesque habitant morbi t... 	2023-06-23 00:33:11 	Adam 	5
-        // 346   Super książka polecam :) 	                            2023-06-23 09:56:58 	Adam 	3
-        // 347   Super książka polecam :) 	                            2023-06-23 09:57:34 	Adam 	3
-
-        $_SESSION["comments"] = []; // stworzenie nowej pustej tablicy ;
-
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) // tyle ile jest komentarzy do tej książki;
-        {
-            // load the content from the external template file into string ;
-            $comment = file_get_contents("../template/book-comment.php");
-
-            //  ̶r̶e̶p̶l̶a̶c̶e̶ ̶f̶i̶e̶l̶d̶s̶ ̶i̶n̶ ̶$̶b̶o̶o̶k̶ ̶s̶t̶r̶i̶n̶g̶ ̶t̶o̶ ̶b̶o̶o̶k̶ ̶d̶a̶t̶a̶ ̶f̶r̶o̶m̶ ̶$̶r̶e̶s̶u̶l̶t̶ ̶d̶i̶s̶p̶l̶a̶y̶ ̶r̶e̶s̶u̶l̶t̶ ̶c̶o̶n̶t̶e̶n̶t̶ ̶a̶s̶ ̶H̶T̶M̶L̶ ̶;̶ ̶
-            $_SESSION["comments"][] = sprintf($comment, $row["imie"], $row["data"], $row["ocena"], $row["tresc"]);
-        }
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // ..\user\book.php - POST ;
-    function getBookId($result) { // get_book_id
-        // get highest book-id from db to apply max-range filter in \user\book.php (POST);
-            $row = $result->fetch(PDO::FETCH_ASSOC);
-        //$_SESSION["max-book-id"] = $row["id_ksiazki"]; // "35"
-        return $row["id_ksiazki"];
+    function getBookId($result) {
+        $row = $result->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row["id_ksiazki"];
     }
 
     function validateBookId($bookId) {
@@ -508,7 +359,7 @@ use PHPMailer\PHPMailer\SMTP;
 
 
         // check if there is really a book with that id ;
-        $bookExists = query("SELECT id_ksiazki FROM books WHERE id_ksiazki = ?", "verifyBookExists", $bookIdValidated);
+        $bookExists = query("SELECT id_ksiazki FROM books WHERE id_ksiazki = ?", "verifyRecordExists", $bookIdValidated);
         // $_SESSION["book_exists"] --> true or NULL - zależnie od tego czy książka o takim ID istnieje;
 
         if (empty($bookIdSanitized) || empty($bookIdValidated) || empty($bookExists) || empty($maxBookId) || ($bookIdValidated != $bookId)) {
@@ -686,78 +537,29 @@ use PHPMailer\PHPMailer\SMTP;
         // w przypadku gdy podano id nieistniejącego klienta, zwróci 1 WIERSZ, z wartością NULL (suma == NULL)
 	}
 
-    function countCartSum($result) { // count_cart_sum
-
-        // \user\change_cart_quantiyt.php - oblicza sumę (cenę) książek w koszyku klienta;
-
+    function countCartSum($result) {
         $row = $result->fetch(PDO::FETCH_ASSOC);
-
-        $_SESSION["suma_zamowienia"] = $row["suma"];
-
+        return $row["suma"] ?? 0;
     }
 
-	function getProductsFromCart($result) {
-
-        // get_product_from_cart // koszyk.php,  order.php
-
-		// $row[] -> kl.id_klienta, 		klient
-		//		     ko.id_ksiazki,        	 	     koszyk
-		//		     ko.ilosc, 						 koszyk
-		//		     ks.tytul, 			    ksiazki
-		//		     ks.cena,               ksiazki
-		//		     ks.rok_wydania         ksiazki
-        //           ks.image_url           ksiazki
-        //           au.imie                         autor
-        //           au.nazwisko                     autor
-
-		//$_SESSION["suma_zamowienia"] = 0;
-
-		$i = 0;
-
-        // zapisz do ZS łączną sumę dla wszystkich książek w koszyku klienta -->
-
-        $_SESSION["suma_zamowienia"] = 0;
-
-        query("SELECT ROUND(SUM(ko.ilosc * ks.cena),2) AS suma
-                     FROM customers AS kl, shopping_cart AS ko, books AS ks
-                     WHERE kl.id_klienta = ? AND kl.id_klienta = ko.id_klienta AND ko.id_ksiazki = ks.id_ksiazki
-                     GROUP BY kl.id_klienta", "countCartSum", $_SESSION["id"]); // <-- $_SESSION["suma_zamowienia"]
-
-		while ($row = $result->fetch(PDO::FETCH_ASSOC))
-		{
-            // load the content from the external template file into string
-            $book = file_get_contents("../template/cart-products.php");
-
-            // replace fields in $book string to book data from $result
-            echo sprintf($book, $i, $row["id_ksiazki"], $row["image_url"], $row["tytul"], $row["tytul"], $row["id_ksiazki"], $row["tytul"], $row["tytul"], $row["cena"], $row["rok_wydania"], $row["imie"], $row["nazwisko"], $row["kategoria"], $row["podkategoria"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_ksiazki"], $row["ilosc"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_ksiazki"]);
-
-            $i++;
-
-		}
-	}
-
-    function getDeliveryTypes($result) { // \user\submit_order.php - pobierz możliwe formy dostawy z bazy danych;
-
-        $_SESSION["delivery-types"] = [];
-
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-
-            $_SESSION["delivery-types"][$row["nazwa"]] = ["id" => $row["id"], "cena" => $row["cena"]];
-        }
-
-        $result->closeCursor();
+    function getProductsFromCart($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    function getPaymentMethods($result) { // \user\submit_order.php - pobierz możliwe metody płatności z bazy danych;
-
-        $_SESSION["payment-methods"] = [];
-
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-
-            $_SESSION["payment-methods"][$row["nazwa"]] = ["id" => $row["id"], "oplata" => $row["oplata"]];
+    function getDeliveryTypes($result) {
+        $deliveryTypes = [];
+        foreach ($result->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $deliveryTypes[$row["nazwa"]] = ["id" => $row["id"], "cena" => $row["cena"]];
         }
+        return $deliveryTypes;
+    }
 
-        $result->closeCursor();
+    function getPaymentMethods($result) {
+        $paymentMethods = [];
+        foreach ($result->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $paymentMethods[$row["nazwa"]] = ["id" => $row["id"], "oplata" => $row["oplata"]];
+        }
+        return $paymentMethods;
     }
 
 	function insertOrderDetails($result) // insert_order_details
@@ -796,183 +598,18 @@ use PHPMailer\PHPMailer\SMTP;
 		return $allDetailsInserted;
 	}
 
-	function getOrders($result) { // get_orders // wywołanie w my_orders.php
-            // zamówienia danego klienta; -- wiele wierszy --> id_zamowienia, data_zloz, status, termin_dostawy, data_wysłania_zamowienia, data_dostarczenia, forma_dostarczenia, komentarz, suma, sposob_platnosci;
-        // id_zamowienia            - 1263
-        // data_zlozenia            - 2023-08-29 14:32:31
-        // status                   - Oczekujące na potwierdzenie
-        // termin_dostawy           - 0000-00-00
-        // data_wysłania_zamowienia - 0000-00-00 00:00:00
-        // data_dostarczenia        - 0000-00-00
-        // komentarz                - ""
-        // forma_dostawy            - Kurier DPD
-        // suma                     - 301.65
-        // sposob_platnosci         - Blik
-            $i = 0;
-		while ($row = $result->fetch(PDO::FETCH_ASSOC)) { // dla każdego wiersza z zamówieniem;
-                    //getOrderSum("", $row["id_zamowienia"]); // suma zam; --> $_SESSION["order_sum"]; // ?
-                    // ✓ zapisze sumę zamówienia w zmiennej sesyjnej; $_SESSION["order_sum"]; // ?
-            // load the content from the external template file into string
-            $order = file_get_contents("../template/order-details.php"); // <div class="order">
-                // pojemnik na zamówienie - div class="order" --> widok nagłówka tabeli z pojedynczym zamówieniem --> data, status, numer_zamówienia (ID), sposób_płatności
-
-            // replace fields in $order string to order data from $result, display result content as HTML;
-            echo sprintf($order, $row["data_zlozenia_zamowienia"], $row["status"], $row["id_zamowienia"], $row["sposob_platnosci"]); // pojemnik na tabelę z zamówieniem, nagłówek tabeli;
-            query("SELECT id_ksiazki, ilosc FROM order_details WHERE id_zamowienia = ?", "getOrderDetails", $row["id_zamowienia"]);
-            // $row --> ["id_ksiazki"], ["ilosc"] <-- ksiązki wchodzące w skład danego zamówienia (id_zamowienia);
-                // --> $_SESSION["order_details_books_id"];
-                // ✓ pojedyncze wiersze z danymi o książce w tym zamówieniu;
-                // wiele wierszy -> "id_ksiazki", "ilosc";
-                    /*for($i = 0; $i < count($_SESSION['order_details_books_id']); $i++) {
-                        $book_id = $_SESSION['order_details_books_id'][$i];
-                        query("SELECT tytul, cena, rok_wydania FROM ksiazki WHERE id_ksiazki = ?", "order_details_get_book", $book_id);
-                    }*/
-
-            $expectedDeliveryDate = $row["termin_dostawy"];
-            $_SESSION["termin_dostawy"] = null;
-
-            if (is_string($expectedDeliveryDate) && $expectedDeliveryDate !== "" && $expectedDeliveryDate !== "0000-00-00") {
-                $parsedExpectedDeliveryDate = DateTime::createFromFormat('!Y-m-d', $expectedDeliveryDate);
-                $dateParseErrors = DateTime::getLastErrors();
-
-                if (
-                    $parsedExpectedDeliveryDate !== false &&
-                    ($dateParseErrors === false || ($dateParseErrors["warning_count"] === 0 && $dateParseErrors["error_count"] === 0))
-                ) {
-                    $_SESSION["termin_dostawy"] = $parsedExpectedDeliveryDate->format('d-m-Y');
-                }
-            }
-            $_SESSION["data_wysłania_zamowienia"] = $row["data_wysłania_zamowienia"];
-            $_SESSION["data_dostarczenia"] = $row["data_dostarczenia"];
-                /* echo "<br> 608 termin dostawy -> <br>" . $_SESSION["termin_dostawy"] . "<br>";
-                echo "<br> 608 data wysłania -> <br>" . $_SESSION["data_wysłania_zamowienia"] . "<br>";
-                echo "<br> 608 data wysłania -> <br>" . $_SESSION["data_wysłania_zamowienia"] . "<br>";
-                echo "<br> SUMA ZAMÓWIENIA -> <br>" . $_SESSION["order_sum"] . "<br>"; */
-
-                // load the content from the external template file into string
-                // Stopka w tabeli tego zamówienia - wyświetla tylko SUMĘ zamówienia;
-            //$order = file_get_contents("../template/order-sum.php");
-                // replace fields in $order string to author data from $result, display result content as HTML
-            //echo sprintf($order, $_SESSION["order_sum"]);
-                // Stopka w tabeli tego zamówienia - wyświetla tylko SUMĘ zamówienia;
-
-            /*$payment = file_get_contents("../template/order-details-payment-method.php");
-            echo sprintf($payment, $row["sposob_platnosci"], $row["forma_dostawy"]);*/
-
-            $kosztPlatnosci = ($row["koszt_platnosci"] !== "0.00") ? $row["koszt_platnosci"] : "";
-
-            if(!empty($kosztPlatnosci)) {
-                $kosztPlatnosci = sprintf('<div class="order-sum-info"><span>Pobranie</span> %s PLN</div>', $kosztPlatnosci);
-            }
-            //echo "<br> koszt platnosci --> <br>" . $kosztPlatnosci . "<br>";
-
-            if ( isset($_SESSION["termin_dostawy"]) && !empty($_SESSION["termin_dostawy"]) &&
-                $_SESSION["termin_dostawy"] !== "0000-00-00" &&
-                /*&& $_SESSION["data_wysłania_zamowienia"] === "0000-00-00 00:00:00"
-                && $_SESSION["data_dostarczenia"] === "0000-00-00"*/
-                $row["status"] === "W trakcie realizacji" ) {
-
-                    // status zamówienia to "W trakcie realizacji" --> termin_dostawy;
-                    $order = file_get_contents("../template/order-sum-order-in-progress.php");
-                    echo sprintf($order, $row["forma_dostawy"], $_SESSION["termin_dostawy"], $row["koszt_dostawy"],  $kosztPlatnosci, $row["suma"]);
-
-            }
-            elseif ( isset($_SESSION["data_wysłania_zamowienia"]) && !empty($_SESSION["data_wysłania_zamowienia"]) &&
-                      $_SESSION["termin_dostawy"] !== "0000-00-00" &&
-                      $_SESSION["data_wysłania_zamowienia"] !== "0000-00-00 00:00:00"
-                /*&& $_SESSION["data_dostarczenia"] === "0000-00-00"*/
-                && $row["status"] === "Wysłano"
-            ) {
-                // status zamówienia to "Wysłano" --> termin_dostawy, data_wyslania_zamowienia;
-                $order = file_get_contents("../template/order-sum-order-sent.php");
-                echo sprintf($order, $row["forma_dostawy"], $_SESSION["termin_dostawy"], $_SESSION["data_wysłania_zamowienia"],  $row["koszt_dostawy"],  $kosztPlatnosci, $row["suma"]);
-            }
-            elseif (
-                isset($_SESSION["data_dostarczenia"]) && !empty($_SESSION["data_dostarczenia"])
-                && $_SESSION["data_dostarczenia"] !== "0000-00-00"
-                && $row["status"] === "Dostarczono"
-            ) {
-                // status zamówienia to "Dostarczono" (zakończono) --> termin_dostawy?, data_wyslania_zamowienia?, data_dostarczenia;
-                $order = file_get_contents("../template/order-sum-order-delivered.php");
-                echo sprintf($order, $_SESSION["data_dostarczenia"], $row["koszt_dostawy"], $kosztPlatnosci, $row["suma"]);
-
-            }
-            elseif (
-                $row["status"] === "Zarchiwizowane"
-            ) {
-                $order = file_get_contents("../template/order-sum-order-archived.php");
-                //echo sprintf($order, $row["komentarz"], $row["suma"]);
-                echo sprintf($order, $row["forma_dostawy"], $row["koszt_dostawy"],  $kosztPlatnosci, $row["suma"]);
-            }
-            else { // status -> "Oczekujące na potwierdzenie";
-                $order = file_get_contents("../template/order-sum.php");
-                //echo sprintf($order, $_SESSION["order_sum"]);
-                echo sprintf($order, $row["forma_dostawy"], $row["koszt_dostawy"],  $kosztPlatnosci, $row["suma"]);
-            }
-
-            echo "</div>";
-
-		}
-
-        unset($_SESSION["order_details_books_id"], $_SESSION["order_details_books_quantity"], $_SESSION["termin_dostawy"], $_SESSION["data_wysłania_zamowienia"], $_SESSION["data_dostarczenia"], $_SESSION["book-id"], $_SESSION["avg_rating"], $_SESSION["rating"], $_SESSION["id_ksiazki"], $_SESSION["comments"]);
-
-
-	}
-
-
-    function getOrderDetails($result) { // get_order_details //  my_orders.php --> getOrders($result) --> szczegóły_zamówienia (ksążki wchodzące w skład danego zamówienia);
-        // $result (!) - szczegóły_zamówienia -->
-            //  id_ksiazki |  ilosc
-            // -----------------------
-            //      35     |    2
-            //      48     |    4
-        $_SESSION["order_details_books_id"] = [];
-        $_SESSION["order_details_books_quantity"] = [];
-            $i = 0;
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) { // (!) - dla każdej książki ! (szczegoly_zamowienia) - wchodzącej w skład danego zamówienia (id_zamowienia) --> wiele wierszy - "id_książki", "ilość";
-            // tutaj wyświetla w widoku pojedynczy wiesz (id_ksiazki, obrazek, informacje o książke, ...) w tabeli tego zamówienia;
-                    /*echo "<br><strong>order_id  &rarr;</strong> " .$row['id_zamowienia'].", <strong>book_id  &rarr;</strong> ".$row['id_ksiazki'].", <strong>quantity &rarr;</strong> " .$row['ilosc']. "<br>";*/
-                    //echo "<strong>quantity &rarr;</strong> " .$row['ilosc']. "<br>";
-            $_SESSION["order_details_books_id"][$i] =  $row["id_ksiazki"]; // przechowuje id książek (tablica);
-                //array_push($_SESSION['order_details_books_id'], $row['id_ksiazki']);
-            $_SESSION["order_details_books_quantity"][$i] =  $row["ilosc"]; // przechowuje ilosc egz książki (tablica);
-                //array_push($_SESSION['order_details_books_quantity'], $row['ilosc']);
-                    // load the content from the external template file into string
-                    /*$order = file_get_contents("../template/order-details-book.php");
-                    // replace fields in $order string to author data from $result, display result content as HTML
-                    echo sprintf($order, $row['ilosc']);*/
-            query("SELECT tytul, cena, au.imie, au.nazwisko, rok_wydania, image_url FROM books AS ks, author AS au WHERE ks.id_autora = au.id_autora AND  ks.id_ksiazki = ?", "orderDetailsGetBook", $_SESSION["order_details_books_id"][$i]); // To jest pojedynczy "Wiersz" - w widoku w tabeli - który wyświetla Pojedynczą książkę w Tym zamówieniu
-            $i++;
-        }
+    function getOrders($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-	function orderDetailsGetBook($result) { // order_details_get_book
-        // Wyświetla wiersze z książką w tabeli dla danego zamówienia;
-            // $result - (pojedyncza książka wchodząca w skład zamówienia) -->
-            // ---------------------------------------------------------------
-            // tytuł       - Java - Techniki zaawansowane Wydanie V
-            // cena        - 50
-            // imie        - Cezary
-            // nazwisko    - Sokołowski
-            // rok_wydania - 2018
-            // image_url   - Java_techniki_zaawansowane.png
-        // $_SESSION["order_details_books_id"][$i] <-- tablica przechowująca ID książek wchodzących w skład danego zamówienia;
-        // $_SESSION["order_details_books_quantity"][$i] <-- tablica przechowująca ILOŚCI EGZEMPLARZY książek wchodzących w skład danego zamówienia;
-		$row = $result->fetch(PDO::FETCH_ASSOC);
-        // load the content from the external template file into string
-        $order = file_get_contents("../template/order-details-book.php");
-            // użyto zapisu "count($_SESSION["order_details_books_quantity"])" - ponieważ w każdej iteracji ta tablica rośnie, i zawiera dokładnie tyle elementów - ile jest wierszy (książek) w zamówieniu - stąd można użyć tego zapisu do numeracji (l.p.) -> "1", "2", "3" ...;
-            // innymi słowy - zmienna "count($_SESSION["order_details_books_quantity"])" - w danej iteracji posiada ROZMIAR, który OKREŚLA NUMER WIERSZA (1,2,3) -, oraz wartość tej tablicy w danej iteracji przechowuje ILOŚĆ TEJ KONKRETNEJ KSIĄŻKI w tym zamówieniu;
-        // count($_SESSION["order_details_books_quantity"]) <--- rozmiar tablicy w danej iteracji (numer wiersza - 1,2,3 ...);
-            // $_SESSION["order_details_books_quantity"][count($_SESSION["order_details_books_quantity"])-1]
-                // - ilość egzamplarzy tej książki w tym zamówieniu (w danej iteracji);
-        // $_SESSION["order_details_books_id"][count($_SESSION['order_details_books_id'])-1] <-- id_książki ;
-            $productNo = count($_SESSION["order_details_books_quantity"]); // "1", "2", "3", ...
-            $bookId = $_SESSION["order_details_books_id"][count($_SESSION["order_details_books_id"])-1]; // 25, 48, 12, ...
-            $bookQuantity = $_SESSION["order_details_books_quantity"][count($_SESSION["order_details_books_quantity"])-1]; // 2, 8, 5, ...
-        // replace fields in $order string to author data from $result, display result content as HTML
-        echo sprintf($order, $productNo, $bookId, $row["image_url"], $row["tytul"], $row["tytul"], $row["tytul"], $bookId, $row["tytul"], $row["tytul"], $row["imie"], $row["nazwisko"], $row["rok_wydania"], $productNo, $bookQuantity, $productNo, $row["cena"]);
-	}
+    function getOrderDetails($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    function orderDetailsGetBook($result) {
+        $row = $result->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
+    }
 
     function getOrderSum($result = null, $order_id = null) { // get_order_sum
 
@@ -1165,45 +802,13 @@ use PHPMailer\PHPMailer\SMTP;
         //echo "<br> 993 <br>";
     }
 
-	function verifyBookExists($result) {
-        // cart_verify_book // zmienić nazwę na "verifyBookExists"
-        // \user\book.php - check if book with given ID (in POST request) exist, if book exist - return true in that session variable;
-        // add_to_cart.php -> ta funkcja wykona się tylko, gdy BD zwróci rezultat, czyli ta książka jest już w koszyku
-        // \admin\book-details.php
-        return true;
-	}
-
-    function verifyAuthorExists($result) {
-        // \admin\edit-book-data,    \user\index.php - advanced-search (prg)
-        // \admin\edit-book.php - check if author with given ID (in POST request) exist, if author exist - return true in that session variable;
-        //$_SESSION["author-exists"] = true;
-        return true;
+    function verifyRecordExists($result) {
+        return $result->fetch(PDO::FETCH_ASSOC) !== false;
     }
 
     function verifyPublisherExists($result) {
         $_SESSION['publisher-exists'] = true;
     }
-    function verifyCategoryExists($result) {
-        // funkcja wywołuje się tylko wtedy, gdy $result zwrócił rekordy! ($num_rows > 0);
-
-        // \admin\edit-book-data, - check if author with given ID (in POST request) exist, if author exist - return true in that session variable ;
-        // \user\index.php - PRG - spr, czy istnieje kategoria o takiej nazwie;
-        // \admin\edit-category-data.php - (zmiana nazwy kategorii) -  czy już istnieje kategoria o takiej nazwie;
-
-        //$_SESSION["category-exists"] = true;
-
-        return true;
-    }
-
-    function verifySubcategoryExists($result) {
-
-        // \user\index.php - prg - spr, czy istnieje pod-kategoria o takiej nazwie;
-
-        //$_SESSION["subcategory-exists"] = true;
-
-        return true;
-    }
-
     function verifyWarehouseExists($result) {
         $_SESSION['warehouse-exists'] = true;
     }
@@ -1299,88 +904,30 @@ use PHPMailer\PHPMailer\SMTP;
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// admin -->
 
-    function getAllOrders($result) { // get_all_orders // \admin\orders.php;
-
-        // wszystkie zamówienia złożone przez klientów, przypisane do zalogowanego pracownika;
-
-        require "../view/admin/order-header.php"; // table header;
-
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-                        // echo "<br>" . $row["id_zamowienia"] . " | " . $row["data_zlozenia_zamowienia"] . " | " . $row["imie"] . " " . $row["nazwisko"] . " | " . $row["kwota"] . " | " . $row["sposob_platnosci"] . " | " . $row["status"] . "<br><hr>";
-            // load the content from the external template file into string
-            $order = file_get_contents("../template/admin/orders.php");
-            // replace fields in $order string to author data from $result, display result content as HTML
-            echo sprintf($order, $row["id_zamowienia"], $row["data_zlozenia_zamowienia"], $row["imie"], $row["nazwisko"], $row["kwota"], $row["metoda_platnosci"], $row["id_zamowienia"], $row["status"], $row["id_zamowienia"], $row["id_zamowienia"], $row["id_zamowienia"], $row["id_zamowienia"]);
-        }
-        //$result->closeCursor();
+    function getAllOrders($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    function get_all_books($result) { // admin/books;
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            // load the content from the external template file into string
-            $book = file_get_contents("../template/admin/books.php");
-            // replace fields in $order string to author data from $result, display result content as HTML
-            echo sprintf($book, $row["id_ksiazki"], $row["tytul"], $row["nazwa_kategorii"], $row["cena"], $row["imie"], $row["nazwisko"], $row["nazwa_magazynu"], $row["ilosc_dostepnych_egzemplarzy"], $row["id_ksiazki"],  $row["id_ksiazki"], $row["id_magazynu"], $row["id_ksiazki"], $row["id_magazynu"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_magazynu"]);
-        }
-        //$result->closeCursor();
+    function get_all_books($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function get_orders_boxes($result) {
-
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-                        //echo "<br>" . $row["id_zamowienia"] . " | " . $row["data_zlozenia_zamowienia"] . " | " . $row["imie"] . " " . $row["nazwisko"] . " | " . $row["kwota"] . " | " . $row["sposob_platnosci"] . " | " . $row["status"] . "<br><hr>";
-
-            // load the content from the external template file into string
-            $order = file_get_contents("../template/admin/archive-order-box.php");
-            // replace fields in $order string to author data from $result, display result content as HTML
-            echo sprintf($order, $row['id_zamowienia'], $row['id_zamowienia'], $row['id_zamowienia'], $row['id_zamowienia'], $row['id_zamowienia']);
-        }
-        //$result->closeCursor();
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    function getOrderDetailsAdmin($result) { // get_order_details_admin // \admin\order-details.php
-
-        $i = 0;
-                        // $row = $result->fetch(PDO::FETCH_ASSOC);
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-                        // echo "<br>" . $row["id_zamowienia"] . " | " . $row["data_zlozenia_zamowienia"] . " | " . $row["imie"] . " " . $row["nazwisko"] . " | " . $row["kwota"] . " | " . $row["sposob_platnosci"] . " | " . $row["status"] . "<br><hr>";
-
-            // load the content from the external template file into string
-            $order = file_get_contents("../template/admin/order-details.php");
-
-            // replace fields in $order string to author data from $result, display result content as HTML
-            echo sprintf($order, $i, $row["id_ksiazki"], $row["id_magazynu"], $row["tytul"], $row["tytul"], $row["imie"], $row["nazwisko"],$row["rok_wydania"],$row["ilosc"], $row["cena"]);
-
-            $i++;
-        }
-
-        //$result->closeCursor();
+    function getOrderDetailsAdmin($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    function getOrderSumAdmin($result) { // get_order_sum_admin // \admin\order-details.php
-
+    function getOrderSumAdmin($result) {
         $row = $result->fetch(PDO::FETCH_ASSOC);
-
-        $orderSum = file_get_contents("../template/admin/order-sum.php");
-
-        // replace fields in $order string to author data from $result, display result content as HTML
-        echo sprintf($orderSum, $row["kwota"]);
-
-        //$result->closeCursor();
+        return $row === false ? null : $row;
     }
 
-    function getOrderSummary($result) { // get_order_summary // \admin\order-details.php
-
-            $row = $result->fetch(PDO::FETCH_ASSOC);
-
-        $_SESSION["status"] = $row["status"];
-
-        $orderSum = file_get_contents("../template/admin/order-summary.php");
-
-        echo sprintf($orderSum, $row["metoda_platnosci"], $row["data_platnosci"], $row["forma_dostarczenia"]);
-
-        $result->closeCursor();
-
+    function getOrderSummary($result) {
+        $row = $result->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
     }
 
     function get_employee($result) {
@@ -1462,46 +1009,25 @@ use PHPMailer\PHPMailer\SMTP;
         //$result->closeCursor();
     }
 
-    function createMagazineSelectList($result) { // \admin\add-book.php; \admin\books.php
-
-        // create <option> elements inside <select> list based on warehouse names in database;
-            // <option> elementy - są generowane dynamicznie na podstawie BD i danych o magazynach;
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            echo '<option value="'.$row["id_magazynu"].'">'.$row["nazwa"].'</option>';
-        }
-            /*echo '<option value="asdasd"></option>';*/ // remove thhat line in the future;
-        //$result->closeCursor();
+    function createMagazineSelectList($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    function createAuthorSelectList($result) { // \admin\add-book.php, \edit-book.php
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            echo '<option value="'.$row["id_autora"].'">'.$row["imie"]. " " . $row["nazwisko"] .'</option>';
-        }
-        $result->closeCursor();
+    function createAuthorSelectList($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    function createPublisherSelectList($result) { // \admin\add-book, \edit-book.php
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            echo '<option value="'.$row["id_wydawcy"].'">'.$row["nazwa_wydawcy"].'</option>';
-        }
-        $result->closeCursor();
+    function createPublisherSelectList($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    function createCategorySelectList($result) { // \admin\add-book.php, edit-book.php;
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            echo '<option value="'.$row["id_kategorii"].'">'.$row["nazwa"].'</option>';
-        }
-        $result->closeCursor();
+    function createCategorySelectList($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    function createSubcategorySelectList($result) { // \admin\add-book, \edit-book.php
-        while($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            echo '<option value="'.$row["id_subkategorii"].'">'.$row["nazwa"].'</option>';
-        }
-        $result->closeCursor();
+    function createSubcategorySelectList($result) {
+        return $result->fetchAll(PDO::FETCH_ASSOC);
     }
-
-    // powyższe kilka funkcji można zoptymalizować tak, aby była to jedna (np używając tablicy num. a nie assocjacyjnych);
 
     function countBooksAvailable($result) { // zlicz sumę wszystkich książek w magazynie
         // \admin\admin.php

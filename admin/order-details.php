@@ -89,7 +89,7 @@
                         <!-- prg -> orders.php -> POST - (order-id) -> order-details.php -->
 
                     <?php
-                        query("SELECT zm.id_zamowienia,
+                        $detailRows = query("SELECT zm.id_zamowienia,
                                       ks.tytul,
                                       au.imie, au.nazwisko,
                                       sz.ilosc, sz.id_ksiazki,
@@ -99,22 +99,34 @@
                                WHERE pl.id_zamowienia = zm.id_zamowienia AND sz.id_zamowienia = zm.id_zamowienia AND sz.id_ksiazki = ks.id_ksiazki AND ks.id_autora = au.id_autora AND ks.id_ksiazki = mgk.id_ksiazki AND zm.id_zamowienia = ?
                                GROUP BY zm.id_zamowienia, ks.tytul, au.imie, au.nazwisko, sz.ilosc, sz.id_ksiazki, ks.cena, ks.rok_wydania, pl.kwota",
                                     "getOrderDetailsAdmin", $_SESSION["order-id"]);
+                        $detailTemplate = file_get_contents("../template/admin/order-details.php");
+                        if (is_array($detailRows)) {
+                            $i = 0;
+                            foreach ($detailRows as $row) {
+                                echo sprintf($detailTemplate, $i, $row["id_ksiazki"], $row["id_magazynu"], $row["tytul"], $row["tytul"], $row["imie"], $row["nazwisko"], $row["rok_wydania"], $row["ilosc"], $row["cena"]);
+                                $i++;
+                            }
+                        }
                         // (!) content of table;  $_SESSION["order_details_books_id"];
                         // template/admin/order-details.php
                         // szczegóły danego zamówienia;
                                            // (content) id_zamowienia,  tytul,   cena, ilosc, kwota;
                                            //               1121         php       5    10    327.75;
 
-                        query("SELECT pl.kwota 
+                        $sumRow = query("SELECT pl.kwota
                                FROM payments AS pl, orders AS zm 
                                WHERE pl.id_zamowienia = zm.id_zamowienia AND zm.id_zamowienia = ?",
                                 "getOrderSumAdmin", $_SESSION["order-id"]);
+                        if (is_array($sumRow)) {
+                            $sumTemplate = file_get_contents("../template/admin/order-sum.php");
+                            echo sprintf($sumTemplate, $sumRow["kwota"]);
+                        }
                         // footer of table;
                         // kwota (suma) zamówienia; // "SUMA 279.3 PLN";
 
                         echo '<div id="order-det-container">';
 
-                        query("SELECT pl.id_metody_platnosci, pl.data_platnosci, 
+                        $summaryRow = query("SELECT pl.id_metody_platnosci, pl.data_platnosci,
                                       zm.id_formy_dostawy, zm.status, fd.nazwa AS forma_dostarczenia, mp.nazwa AS metoda_platnosci
                                FROM orders AS zm, payments AS pl, delivery_methods AS fd, payment_methods AS mp
                                WHERE zm.id_zamowienia = pl.id_zamowienia AND 
@@ -122,6 +134,11 @@
                                      pl.id_metody_platnosci = mp.id_metody_platnosci AND
                                      zm.id_zamowienia=?",
                                "getOrderSummary", $_SESSION["order-id"]);
+                        if (is_array($summaryRow)) {
+                            $_SESSION["status"] = $summaryRow["status"];
+                            $summaryTemplate = file_get_contents("../template/admin/order-summary.php");
+                            echo sprintf($summaryTemplate, $summaryRow["metoda_platnosci"], $summaryRow["data_platnosci"], $summaryRow["forma_dostarczenia"]);
+                        }
                         // sposób_płatności, data_platnosci, forma_dostarczenia, dodaj_komentarz;
                     ?>
 

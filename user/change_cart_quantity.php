@@ -54,7 +54,7 @@
             $_SESSION['id']
         );
 
-        query(
+        $_SESSION["suma_zamowienia"] = query(
             "SELECT ROUND(SUM(ko.ilosc * ks.cena), 2) AS suma
              FROM customers kl
              JOIN shopping_cart ko ON kl.id_klienta = ko.id_klienta
@@ -63,7 +63,7 @@
              GROUP BY kl.id_klienta",
             "countCartSum",
             $_SESSION['id']
-        );
+        ) ?? 0;
 
         echo json_encode([
             'success' => true,

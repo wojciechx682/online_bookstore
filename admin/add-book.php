@@ -60,7 +60,17 @@
                                 <select id="add-book-author" required
                                         name="add-book-author">
                                     <?php
-                                        query("SELECT au.id_autora, au.imie, au.nazwisko FROM author AS au", "createAuthorSelectList", []);
+                                        $authorRows = query("SELECT au.id_autora, au.imie, au.nazwisko FROM author AS au", "createAuthorSelectList", []);
+                                        if (is_array($authorRows)) {
+                                            foreach ($authorRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s %s</option>',
+                                                    $row["id_autora"],
+                                                    $row["imie"],
+                                                    $row["nazwisko"]
+                                                );
+                                            }
+                                        }
                                     ?>
                                 </select>
                             </p>
@@ -103,7 +113,16 @@
                                 <select id="add-book-publisher" required
                                         name="add-book-publisher">
                                     <?php
-                                        query("SELECT wd.id_wydawcy, wd.nazwa_wydawcy FROM publishers AS wd", "createPublisherSelectList", []);
+                                        $publisherRows = query("SELECT wd.id_wydawcy, wd.nazwa_wydawcy FROM publishers AS wd", "createPublisherSelectList", []);
+                                        if (is_array($publisherRows)) {
+                                            foreach ($publisherRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s</option>',
+                                                    $row["id_wydawcy"],
+                                                    $row["nazwa_wydawcy"]
+                                                );
+                                            }
+                                        }
                                     ?>
                                 </select>
                             </p>
@@ -206,7 +225,16 @@
                                         name="add-book-category"
                                         onchange="getSubcategories(this)">
                                     <?php
-                                        query("SELECT kt.id_kategorii, kt.nazwa FROM categories AS kt", "createCategorySelectList", []);
+                                        $categoryRows = query("SELECT kt.id_kategorii, kt.nazwa FROM categories AS kt", "createCategorySelectList", []);
+                                        if (is_array($categoryRows)) {
+                                            foreach ($categoryRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s</option>',
+                                                    $row["id_kategorii"],
+                                                    $row["nazwa"]
+                                                );
+                                            }
+                                        }
                                         // <option value={id-kategorii}> "28"
                                         // <option value={id-kategorii}> "34"
                                         // <option value={id-kategorii}> "26"
@@ -227,7 +255,16 @@
                                 <select id="book-subcategory" required
                                         name="add-book-subcategory">
                                     <?php
-                                        query("SELECT subkt.id_subkategorii, subkt.nazwa, subkt.id_kategorii FROM subcategories AS subkt", "createSubcategorySelectList", []);
+                                        $subcategoryRows = query("SELECT subkt.id_subkategorii, subkt.nazwa, subkt.id_kategorii FROM subcategories AS subkt", "createSubcategorySelectList", []);
+                                        if (is_array($subcategoryRows)) {
+                                            foreach ($subcategoryRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s</option>',
+                                                    $row["id_subkategorii"],
+                                                    $row["nazwa"]
+                                                );
+                                            }
+                                        }
                                         // <option value={id-PODkategorii} > "28"
                                         // <option value={id-PODkategorii} > "34"
                                         // <option value={id-PODkategorii} > "26"
@@ -249,7 +286,16 @@
                                 <select id="add-book-select-magazine" name="add-book-select-magazine">
 
                                     <?php
-                                        query("SELECT mg.id_magazynu, mg.nazwa FROM warehouse AS mg", "createMagazineSelectList", []);
+                                        $magazineRows = query("SELECT mg.id_magazynu, mg.nazwa FROM warehouse AS mg", "createMagazineSelectList", []);
+                                        if (is_array($magazineRows)) {
+                                            foreach ($magazineRows as $row) {
+                                                echo sprintf(
+                                                    '<option value="%s">%s</option>',
+                                                    $row["id_magazynu"],
+                                                    $row["nazwa"]
+                                                );
+                                            }
+                                        }
                                         // id_magazynu	   nazwa
                                         //      1	    magazyn nr 1
                                         //      2	    magazyn nr 2

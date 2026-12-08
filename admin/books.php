@@ -30,7 +30,16 @@
                         <select id="change-magazine" name="change-magazine">
 
                             <?php
-                                query("SELECT mg.id_magazynu, mg.nazwa FROM warehouse AS mg", "createMagazineSelectList", []);
+                                $magazineRows = query("SELECT mg.id_magazynu, mg.nazwa FROM warehouse AS mg", "createMagazineSelectList", []);
+                                if (is_array($magazineRows)) {
+                                    foreach ($magazineRows as $row) {
+                                        echo sprintf(
+                                            '<option value="%s">%s</option>',
+                                            $row["id_magazynu"],
+                                            $row["nazwa"]
+                                        );
+                                    }
+                                }
                                 // id_magazynu	   nazwa
                                 //      1	    magazyn nr 1
                                 //      2	    magazyn nr 2

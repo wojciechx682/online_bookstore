@@ -80,7 +80,7 @@
                                 unset($_SESSION["avg_rating"]);
                             }
 
-                            query("SELECT ks.id_ksiazki, ks.tytul, ks.cena, ks.rok_wydania, ks.id_autora, ks.oprawa, ks.ilosc_stron, ks.image_url, ks.rating, ks.wymiary, ks.stan, ks.opis, kt.nazwa AS kategoria, sb.id_kategorii, sb.nazwa AS podkategoria,       
+                            $bookRow = query("SELECT ks.id_ksiazki, ks.tytul, ks.cena, ks.rok_wydania, ks.id_autora, ks.oprawa, ks.ilosc_stron, ks.image_url, ks.rating, ks.wymiary, ks.stan, ks.opis, kt.nazwa AS kategoria, sb.id_kategorii, sb.nazwa AS podkategoria,
                                          (SELECT COUNT(*) FROM comments WHERE id_ksiazki = ks.id_ksiazki) AS liczba_komentarzy, 
                                          (SELECT COUNT(*) FROM ratings WHERE id_ksiazki = ks.id_ksiazki) AS liczba_ocen, 
                                          (SELECT SUM(ilosc_dostepnych_egzemplarzy) FROM warehouse_books WHERE id_ksiazki = ks.id_ksiazki) AS liczba_egzemplarzy, 
@@ -90,11 +90,39 @@
                                              JOIN categories AS kt ON sb.id_kategorii = kt.id_kategorii 
                                              JOIN author AS au ON ks.id_autora = au.id_autora 
                                              JOIN publishers AS wd ON ks.id_wydawcy = wd.id_wydawcy 
-                                         WHERE ks.id_ksiazki = ?", "getBook", $_SESSION["book-id"]); // \template\book-page.php;
+                                         WHERE ks.id_ksiazki = ?", "getBook", $_SESSION["book-id"]);
 
-                            $_SESSION["ratings"] = [];
+                            if (is_array($bookRow)) {
+                                $_SESSION["avg_rating"] = $bookRow["rating"];
+                                $_SESSION["rating"] = $bookRow["rating"];
+                                $_SESSION["liczba_ocen"] = $bookRow["liczba_ocen"];
+                                $_SESSION["id_ksiazki"] = $bookRow["id_ksiazki"];
 
-                            query("SELECT ocena, COUNT(ocena) AS liczba_ocen FROM ratings WHERE id_ksiazki = ? GROUP BY ocena ORDER BY ocena DESC", "getRatings", $_SESSION["book-id"]);
+                                $message = $_SESSION["rate-error"] ?? $_SESSION["rate-success"] ?? "";
+                                unset($_SESSION["rate-error"], $_SESSION["rate-success"]);
+
+                                $availability = !empty($bookRow["liczba_egzemplarzy"]) && $bookRow["liczba_egzemplarzy"] > 0;
+                                $status = $availability ? "dostępna" : "niedostępna";
+                                $submit = $availability ? "enabled" : "disabled";
+
+                                $bookTemplate = file_get_contents("../template/book-page.php");
+                                echo sprintf($bookTemplate, $bookRow["image_url"], $bookRow["tytul"], $bookRow["tytul"], $bookRow["tytul"], $bookRow["imie"], $bookRow["nazwisko"], $bookRow["rok_wydania"], $bookRow["rating"], $bookRow["liczba_ocen"], $bookRow["liczba_komentarzy"], $bookRow["nazwa_wydawcy"], $bookRow["ilosc_stron"], $bookRow["cena"], $bookRow["id_ksiazki"], $bookRow["id_ksiazki"], $bookRow["id_ksiazki"], $bookRow["id_ksiazki"], $status, $submit);
+
+                                $commentRows = query("SELECT km.id_klienta, km.tresc, km.data, kl.imie, rt.ocena FROM comments AS km, customers AS kl, ratings AS rt WHERE km.id_klienta = kl.id_klienta AND rt.id_klienta = kl.id_klienta AND km.id_ksiazki = rt.id_ksiazki AND km.id_ksiazki = ?", "getComments", $bookRow["id_ksiazki"]);
+                                $commentTemplate = file_get_contents("../template/book-comment.php");
+                                $commentHtml = [];
+                                if (is_array($commentRows)) {
+                                    foreach ($commentRows as $commentRow) {
+                                        $commentHtml[] = sprintf($commentTemplate, $commentRow["imie"], $commentRow["data"], $commentRow["ocena"], $commentRow["tresc"]);
+                                    }
+                                }
+
+                                $tabsTemplate = file_get_contents("../template/book-page-tabs.php");
+                                echo sprintf($tabsTemplate, $bookRow["opis"], $bookRow["tytul"], $bookRow["imie"], $bookRow["nazwisko"], $bookRow["nazwa_wydawcy"], $bookRow["ilosc_stron"], $bookRow["rok_wydania"], $bookRow["wymiary"], ucfirst($bookRow["oprawa"]), ucfirst($bookRow["stan"]), $bookRow["kategoria"], $bookRow["podkategoria"], round($bookRow["rating"], 2), $message, implode($commentHtml));
+                            }
+
+                            $ratingRows = query("SELECT ocena, COUNT(ocena) AS liczba_ocen FROM ratings WHERE id_ksiazki = ? GROUP BY ocena ORDER BY ocena DESC", "getRatings", $_SESSION["book-id"]);
+                            $_SESSION["ratings"] = is_array($ratingRows) ? $ratingRows : [];
 
                             $_SESSION["raings_array"] = json_encode($_SESSION["ratings"]); // JSON string;
 

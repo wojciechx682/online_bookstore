@@ -41,7 +41,7 @@
 
                         //echo var_dump($_SESSION["delivery-types"]); echo "<br>";
 
-                        query("SELECT kl.id_klienta, 
+                        $cartRows = query("SELECT kl.id_klienta,
                                       ko.id_ksiazki, ko.ilosc, 
                                       ks.tytul, ks.cena, ks.rok_wydania, ks.image_url, 
                                       au.imie, au.nazwisko,
@@ -59,9 +59,26 @@
                                      AND sb.id_kategorii = kt.id_kategorii AND
                                      kl.id_klienta=?", "getProductsFromCart", $_SESSION["id"]);
 
-                        query("SELECT fd.id_formy_dostawy AS id, fd.nazwa, fd.cena FROM delivery_methods AS fd", "getDeliveryTypes", []);
+                        $cartSum = query("SELECT ROUND(SUM(ko.ilosc * ks.cena), 2) AS suma
+                                          FROM customers AS kl, shopping_cart AS ko, books AS ks
+                                          WHERE kl.id_klienta = ? AND kl.id_klienta = ko.id_klienta AND ko.id_ksiazki = ks.id_ksiazki
+                                          GROUP BY kl.id_klienta", "countCartSum", $_SESSION["id"]);
+                        $_SESSION["suma_zamowienia"] = $cartSum;
 
-                        query("SELECT mp.id_metody_platnosci AS id, mp.nazwa, mp.oplata FROM payment_methods AS mp", "getPaymentMethods", []);
+                        $cartTemplate = file_get_contents("../template/cart-products.php");
+                        if (is_array($cartRows)) {
+                            $i = 0;
+                            foreach ($cartRows as $row) {
+                                echo sprintf($cartTemplate, $i, $row["id_ksiazki"], $row["image_url"], $row["tytul"], $row["tytul"], $row["id_ksiazki"], $row["tytul"], $row["tytul"], $row["cena"], $row["rok_wydania"], $row["imie"], $row["nazwisko"], $row["kategoria"], $row["podkategoria"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_ksiazki"], $row["ilosc"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_ksiazki"]);
+                                $i++;
+                            }
+                        }
+
+                        $deliveryTypes = query("SELECT fd.id_formy_dostawy AS id, fd.nazwa, fd.cena FROM delivery_methods AS fd", "getDeliveryTypes", []);
+                        $_SESSION["delivery-types"] = is_array($deliveryTypes) ? $deliveryTypes : [];
+
+                        $paymentMethods = query("SELECT mp.id_metody_platnosci AS id, mp.nazwa, mp.oplata FROM payment_methods AS mp", "getPaymentMethods", []);
+                        $_SESSION["payment-methods"] = is_array($paymentMethods) ? $paymentMethods : [];
 
                     ?>
 

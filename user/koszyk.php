@@ -23,7 +23,7 @@
 
                     <?php
 
-                        query("SELECT kl.id_klienta, 
+                        $cartRows = query("SELECT kl.id_klienta,
                                       ko.id_ksiazki, ko.ilosc, 
                                       ks.tytul, ks.cena, ks.rok_wydania, ks.image_url, 
                                       au.imie, au.nazwisko,
@@ -40,6 +40,21 @@
                                      sb.id_subkategorii = ks.id_subkategorii
                                      AND sb.id_kategorii = kt.id_kategorii AND
                                      kl.id_klienta=?", "getProductsFromCart", $_SESSION["id"]);
+
+                        $cartSum = query("SELECT ROUND(SUM(ko.ilosc * ks.cena), 2) AS suma
+                                          FROM customers AS kl, shopping_cart AS ko, books AS ks
+                                          WHERE kl.id_klienta = ? AND kl.id_klienta = ko.id_klienta AND ko.id_ksiazki = ks.id_ksiazki
+                                          GROUP BY kl.id_klienta", "countCartSum", $_SESSION["id"]);
+                        $_SESSION["suma_zamowienia"] = $cartSum;
+
+                        $cartTemplate = file_get_contents("../template/cart-products.php");
+                        if (is_array($cartRows)) {
+                            $i = 0;
+                            foreach ($cartRows as $row) {
+                                echo sprintf($cartTemplate, $i, $row["id_ksiazki"], $row["image_url"], $row["tytul"], $row["tytul"], $row["id_ksiazki"], $row["tytul"], $row["tytul"], $row["cena"], $row["rok_wydania"], $row["imie"], $row["nazwisko"], $row["kategoria"], $row["podkategoria"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_ksiazki"], $row["ilosc"], $row["id_ksiazki"], $row["id_ksiazki"], $row["id_ksiazki"]);
+                                $i++;
+                            }
+                        }
                     ?>
 
                     <h3 id='order-sum'>
