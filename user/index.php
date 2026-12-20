@@ -19,11 +19,11 @@
         } elseif (isset($_POST["adv-search-title"]) && isset($_POST["adv-search-category"]) && isset($_POST["adv-search-author"]) && isset($_POST["year-min"]) && isset($_POST["year-max"])) {
 
             validateAdvancedSearch();
-
+            
         }
 
         header('Location: ' . $_SERVER["REQUEST_URI"], true, 303);
-            exit();
+        exit();
     }
 
     if (empty($_SESSION["category"])) {
